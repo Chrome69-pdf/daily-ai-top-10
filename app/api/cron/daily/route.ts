@@ -23,6 +23,22 @@ export async function GET(request: Request) {
   try {
     const result = await runDailyPipeline();
 
+    console.info(
+      "[cron/daily]",
+      JSON.stringify({
+        date: result.date,
+        published: result.published,
+        status: result.status,
+        fetched: result.fetched,
+        afterFilter: result.afterFilter,
+        afterDedup: result.afterDedup,
+        publishedCount: result.publishedCount,
+        recencyWindowHours: result.recencyWindowHours,
+        durationMs: result.durationMs,
+        reason: result.reason,
+      })
+    );
+
     if (result.published) {
       revalidatePath("/");
       revalidatePath("/archive");

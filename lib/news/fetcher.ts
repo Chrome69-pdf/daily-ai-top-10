@@ -30,7 +30,14 @@ async function defaultParseFeed(
   feedUrl: string,
   timeoutMs: number
 ): Promise<ParsedFeedResult> {
-  const parser = new Parser({ timeout: timeoutMs });
+  const parser = new Parser({
+    timeout: timeoutMs,
+    headers: {
+      "User-Agent": "DailyAITop10/1.0 (+https://daily-ai-top-10-uagy.vercel.app)",
+      Accept:
+        "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+    },
+  });
   const parsed = await parser.parseURL(feedUrl);
   return {
     items: (parsed.items ?? []) as RawRssItemLike[],

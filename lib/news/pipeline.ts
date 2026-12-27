@@ -70,11 +70,11 @@ export async function runDailyPipeline(
   const minArticles = options.publishOptions?.minArticles ?? 5;
   const minPublishers = options.publishOptions?.minPublishers ?? 3;
 
-  // Stage 1: Fetch with 36h window; widen to 72h on quiet days
-  let recencyWindowHours = 36;
-  let fetchResult = await fetchAllFeeds({
+  // Stage 1: Fetch up to 168h once, then pick the tightest recency window (36h -> 72h -> 168h)
+  // that satisfies minimum article and publisher diversity gates.
+  const fetchResult = await fetchAllFeeds({
     sources: options.sources,
-    recencyWindowHours,
+    recencyWindowHours: 168,
     nowMs,
     concurrency: 5,
     timeoutMs: 8000,
@@ -83,22 +83,25 @@ export async function runDailyPipeline(
     parseFeed: options.parseFeed,
   });
 
-  let deduped = deduplicateCandidates(fetchResult.filtered);
-  const uniquePublishers = new Set(deduped.map((c) => c.publisher));
+  let recencyWindowHours = 36;
+  let scopedFiltered = fetchResult.filtered;
+  let deduped = deduplicateCandidates(scopedFiltered);
 
-  if (deduped.length < minArticles || uniquePublishers.size < minPublishers) {
-    recencyWindowHours = 72;
-    fetchResult = await fetchAllFeeds({
-      sources: options.sources,
-      recencyWindowHours,
-      nowMs,
-      concurrency: 5,
-      timeoutMs: 8000,
-      retries: 1,
-      globalBudgetMs: 12_000,
-      parseFeed: options.parseFeed,
-    });
-    deduped = deduplicateCandidates(fetchResult.filtered);
+  for (const windowHours of [36, 72, 168]) {
+    const cutoffMs = nowMs - windowHours * 60 * 60 * 1000;
+    const withinWindow = fetchResult.filtered.filter(
+      (c) => Date.parse(c.publishedAt) >= cutoffMs
+    );
+    const windowDeduped = deduplicateCandidates(withinWindow);
+    const uniquePublishers = new Set(windowDeduped.map((c) => c.publisher));
+
+    recencyWindowHours = windowHours;
+    scopedFiltered = withinWindow;
+    deduped = windowDeduped;
+
+    if (windowDeduped.length >= minArticles && uniquePublishers.size >= minPublishers) {
+      break;
+    }
   }
 
   // Stage 2: Deterministic pre-rank before bounded AI stage
@@ -144,6 +147,7 @@ export async function runDailyPipeline(
     },
     sourceStatistics: {
       ...fetchResult.statistics,
+      afterFilter: scopedFiltered.length,
       afterDedup: deduped.length,
     },
     generationMetadata: {
@@ -165,7 +169,7 @@ export async function runDailyPipeline(
       date: editionDate,
       status,
       fetched: fetchResult.statistics.totalFetched,
-      afterFilter: fetchResult.statistics.afterFilter,
+      afterFilter: scopedFiltered.length,
       afterDedup: deduped.length,
       publishedCount: articles.length,
       aiSuccessCount: aiBatch.aiSuccessCount,
@@ -180,7 +184,7 @@ export async function runDailyPipeline(
       date: editionDate,
       status: "degraded",
       fetched: fetchResult.statistics.totalFetched,
-      afterFilter: fetchResult.statistics.afterFilter,
+      afterFilter: scopedFiltered.length,
       afterDedup: deduped.length,
       publishedCount: 0,
       aiSuccessCount: aiBatch.aiSuccessCount,
