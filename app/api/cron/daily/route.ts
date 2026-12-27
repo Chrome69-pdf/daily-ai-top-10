@@ -1,40 +1,56 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
-import { fetchCandidates } from "@/lib/fetchNews";
-import { filterCandidates } from "@/lib/filter";
-import { rankCandidates } from "@/lib/rank";
-import { buildItems } from "@/lib/summarize";
-import { saveEdition } from "@/lib/storage";
-import type { DailyEdition } from "@/types/news";
+import { runDailyPipeline } from "@/lib/news/pipeline";
 
 export const runtime = "nodejs";
 export const maxDuration = 60;
 
+export function isAuthorizedCronRequest(authHeader: string | null, secret: string | undefined): boolean {
+  if (!authHeader || !secret) return false;
+  const expected = `Bearer ${secret}`;
+  const providedDigest = createHash("sha256").update(authHeader).digest();
+  const expectedDigest = createHash("sha256").update(expected).digest();
+  return timingSafeEqual(providedDigest, expectedDigest);
+}
+
 export async function GET(request: Request) {
-  // Vercel sends this header automatically when CRON_SECRET is set.
   const auth = request.headers.get("authorization");
-  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
-    return new NextResponse("Unauthorized", { status: 401 });
+  if (!isAuthorizedCronRequest(auth, process.env.CRON_SECRET)) {
+    return NextResponse.json({ ok: false, error: "Unauthorized" }, { status: 401 });
   }
 
-  const candidates = await fetchCandidates();
-  const filtered = filterCandidates(candidates);
-  const ranked = rankCandidates(filtered);
-  const items = buildItems(ranked);
+  try {
+    const result = await runDailyPipeline();
 
-  const now = new Date();
-  const edition: DailyEdition = {
-    date: now.toISOString().slice(0, 10),
-    generatedAt: now.toISOString(),
-    items,
-  };
+    if (result.published) {
+      revalidatePath("/");
+      revalidatePath("/archive");
+      revalidateTag("editions", { expire: 0 });
+    }
 
-  await saveEdition(edition);
-
-  return NextResponse.json({
-    ok: true,
-    date: edition.date,
-    fetched: candidates.length,
-    afterFilter: filtered.length,
-    published: items.length,
-  });
+    return NextResponse.json(
+      {
+        ok: result.published,
+        published: result.published,
+        reason: result.published ? undefined : result.reason,
+        date: result.date,
+        status: result.status,
+        fetched: result.fetched,
+        afterFilter: result.afterFilter,
+        afterDedup: result.afterDedup,
+        publishedCount: result.publishedCount,
+        aiSuccessCount: result.aiSuccessCount,
+        extractiveFallbackCount: result.extractiveFallbackCount,
+        recencyWindowHours: result.recencyWindowHours,
+        durationMs: result.durationMs,
+      },
+      { status: result.published ? 200 : 202 }
+    );
+  } catch {
+    return NextResponse.json(
+      { ok: false, error: "Daily pipeline execution failed" },
+      { status: 500 }
+    );
+  }
 }

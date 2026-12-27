@@ -1,46 +1,37 @@
+import { filterRelevantCandidates, normalizeRssItem } from "./news/normalizer";
+import { DEFAULT_FEED_SOURCES } from "./news/sources";
 import type { Candidate } from "../types/news";
 
-// Titles matching these patterns are dropped.
-const NOISE_PATTERNS = [
-  /\bbest\b/i,
-  /\btop\s+\d+\b/i,
-  /\bsponsored\b/i,
-  /\bhiring\b/i,
-  /\bdeal[s]?\b/i,
-  /\bdiscount\b/i,
-  /\bpodcast\b/i,
-  /\bwebinar\b/i,
-];
-
-// Terms that show the story is actually about AI.
-const AI_TERMS = [
-  /\bAI\b/,
-  /artificial intelligence/i,
-  /\bmachine learning\b/i,
-  /\bLLMs?\b/,
-  /\bGPT/i,
-  /\bGemini\b/,
-  /\bClaude\b/,
-  /\bchatbots?\b/i,
-  /\bneural\b/i,
-  /\bOpenAI\b/,
-  /\bAnthropic\b/,
-  /\bDeepMind\b/,
-  /\bmodels?\b/i,
-];
-
 export function filterCandidates(items: Candidate[]): Candidate[] {
-  return items.filter((c) => {
-    const text = `${c.title} ${c.snippet}`;
+  const defaultSource = DEFAULT_FEED_SOURCES[0];
+  const normalized = items
+    .map((item) => {
+      const source =
+        DEFAULT_FEED_SOURCES.find((s) => s.name === item.source) ?? {
+          ...defaultSource,
+          name: item.source,
+          priority: item.sourcePriority,
+        };
+      return normalizeRssItem(
+        {
+          title: item.title,
+          link: item.url,
+          isoDate: item.publishedAt,
+          contentSnippet: item.snippet,
+        },
+        source,
+        { recencyWindowHours: 72 }
+      );
+    })
+    .filter((c): c is NonNullable<typeof c> => c !== null);
 
-    if (NOISE_PATTERNS.some((p) => p.test(c.title))) return false;
-
-    // Priority 3 sources (OpenAI, Google) are almost always AI-focused,
-    // so they skip the AI-term check. Other sources must mention AI terms.
-    if (c.sourcePriority < 3 && !AI_TERMS.some((p) => p.test(text))) {
-      return false;
-    }
-
-    return true;
-  });
+  const filtered = filterRelevantCandidates(normalized);
+  return filtered.map((c) => ({
+    title: c.headline,
+    url: c.originalUrl,
+    source: c.publisher,
+    sourcePriority: c.sourcePriority,
+    publishedAt: c.publishedAt,
+    snippet: c.snippet,
+  }));
 }

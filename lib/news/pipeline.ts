@@ -1,0 +1,192 @@
+import { randomUUID } from "node:crypto";
+import type { LanguageModel } from "ai";
+import { deduplicateCandidates } from "./deduplicator";
+import { fetchAllFeeds, type FetchFeedsOptions } from "./fetcher";
+import { preRankCandidates, rankAnalyzedCandidates } from "./ranker";
+import type { FeedSource } from "./sources";
+import { analyzeCandidatesBatch } from "./summarizer";
+import { getDefaultStorageAdapter, type StorageAdapter } from "@/lib/storage/index";
+import { publishEdition, type PublishOptions } from "@/lib/storage/editions";
+import type { EditionRecord, PipelineStatus } from "@/types/edition";
+import type { Article } from "@/types/article";
+
+export type DailyPipelineOptions = {
+  sources?: FeedSource[];
+  storage?: StorageAdapter;
+  nowMs?: number;
+  parseFeed?: FetchFeedsOptions["parseFeed"];
+  modelOverride?: { model: LanguageModel; modelId: string } | null;
+  publishOptions?: PublishOptions;
+  maxAiCandidates?: number;
+};
+
+export type DailyPipelineResult = {
+  published: boolean;
+  reason?: string;
+  date: string;
+  status: PipelineStatus;
+  fetched: number;
+  afterFilter: number;
+  afterDedup: number;
+  publishedCount: number;
+  aiSuccessCount: number;
+  extractiveFallbackCount: number;
+  recencyWindowHours: number;
+  durationMs: number;
+};
+
+function buildEditorialIntro(articles: Article[], date: string): string {
+  const categories = Array.from(new Set(articles.map((a) => a.category))).slice(0, 3);
+  const top = articles[0];
+  if (!top) {
+    return `Curated AI news briefing for ${date}.`;
+  }
+  const focus = categories.length > 0 ? categories.join(", ") : "AI developments";
+  return `UTC edition for ${date} covering ${focus}, led by ${top.publisher}: "${top.headline}".`;
+}
+
+function determineStatus(
+  failedFeeds: number,
+  succeededFeeds: number,
+  aiProvider: string | undefined,
+  extractiveFallbackCount: number
+): PipelineStatus {
+  if (succeededFeeds <= 1 || (failedFeeds >= 3 && succeededFeeds <= 2)) {
+    return "degraded";
+  }
+  if (failedFeeds > 0 || (aiProvider !== undefined && extractiveFallbackCount > 0)) {
+    return "partial";
+  }
+  return "success";
+}
+
+export async function runDailyPipeline(
+  options: DailyPipelineOptions = {}
+): Promise<DailyPipelineResult> {
+  const startedAt = Date.now();
+  const nowMs = options.nowMs ?? Date.now();
+  const editionDate = new Date(nowMs).toISOString().slice(0, 10);
+  const storage = options.storage ?? getDefaultStorageAdapter();
+  const minArticles = options.publishOptions?.minArticles ?? 5;
+  const minPublishers = options.publishOptions?.minPublishers ?? 3;
+
+  // Stage 1: Fetch with 36h window; widen to 72h on quiet days
+  let recencyWindowHours = 36;
+  let fetchResult = await fetchAllFeeds({
+    sources: options.sources,
+    recencyWindowHours,
+    nowMs,
+    concurrency: 5,
+    timeoutMs: 8000,
+    retries: 1,
+    globalBudgetMs: 18_000,
+    parseFeed: options.parseFeed,
+  });
+
+  let deduped = deduplicateCandidates(fetchResult.filtered);
+  const uniquePublishers = new Set(deduped.map((c) => c.publisher));
+
+  if (deduped.length < minArticles || uniquePublishers.size < minPublishers) {
+    recencyWindowHours = 72;
+    fetchResult = await fetchAllFeeds({
+      sources: options.sources,
+      recencyWindowHours,
+      nowMs,
+      concurrency: 5,
+      timeoutMs: 8000,
+      retries: 1,
+      globalBudgetMs: 12_000,
+      parseFeed: options.parseFeed,
+    });
+    deduped = deduplicateCandidates(fetchResult.filtered);
+  }
+
+  // Stage 2: Deterministic pre-rank before bounded AI stage
+  const topPool = preRankCandidates(deduped, options.maxAiCandidates ?? 20, { nowMs });
+
+  // Stage 3: Server-side AI classification & summarization (with automatic fallback)
+  const aiBatch = await analyzeCandidatesBatch(topPool, {
+    storage,
+    modelOverride: options.modelOverride,
+    concurrency: 4,
+    timeoutMs: 15_000,
+    globalBudgetMs: 25_000,
+  });
+
+  // Stage 4: Final explainable ranking (Top 10)
+  const articles = rankAnalyzedCandidates(aiBatch.analyzed, editionDate, {
+    nowMs,
+    maxItems: 10,
+  });
+
+  const status = determineStatus(
+    fetchResult.statistics.failedFeeds,
+    fetchResult.statistics.succeededFeeds,
+    aiBatch.aiProvider,
+    aiBatch.extractiveFallbackCount
+  );
+
+  const runId = `${editionDate}-${randomUUID().slice(0, 8)}`;
+  const durationMs = Date.now() - startedAt;
+
+  const record: EditionRecord = {
+    date: editionDate,
+    generatedAt: new Date(nowMs).toISOString(),
+    status,
+    editorialIntro: buildEditorialIntro(articles, editionDate),
+    articles,
+    sourceSummary: {
+      totalSources: fetchResult.statistics.totalFeeds,
+      activeSources: fetchResult.statistics.succeededFeeds,
+      candidatesEvaluated: deduped.length,
+      aiGeneratedCount: articles.filter((a) => a.generation === "ai").length,
+      extractiveCount: articles.filter((a) => a.generation === "extractive").length,
+    },
+    sourceStatistics: {
+      ...fetchResult.statistics,
+      afterDedup: deduped.length,
+    },
+    generationMetadata: {
+      runId,
+      durationMs,
+      aiProvider: aiBatch.aiProvider,
+      aiModel: aiBatch.aiModel,
+      aiSuccessCount: aiBatch.aiSuccessCount,
+      extractiveFallbackCount: aiBatch.extractiveFallbackCount,
+      recencyWindowHours,
+      schemaVersion: 2,
+    },
+  };
+
+  try {
+    await publishEdition(record, { minArticles, minPublishers }, storage);
+    return {
+      published: true,
+      date: editionDate,
+      status,
+      fetched: fetchResult.statistics.totalFetched,
+      afterFilter: fetchResult.statistics.afterFilter,
+      afterDedup: deduped.length,
+      publishedCount: articles.length,
+      aiSuccessCount: aiBatch.aiSuccessCount,
+      extractiveFallbackCount: aiBatch.extractiveFallbackCount,
+      recencyWindowHours,
+      durationMs: Date.now() - startedAt,
+    };
+  } catch (error) {
+    return {
+      published: false,
+      reason: error instanceof Error ? error.message : "Publication gate failed",
+      date: editionDate,
+      status: "degraded",
+      fetched: fetchResult.statistics.totalFetched,
+      afterFilter: fetchResult.statistics.afterFilter,
+      afterDedup: deduped.length,
+      publishedCount: 0,
+      aiSuccessCount: aiBatch.aiSuccessCount,
+      extractiveFallbackCount: aiBatch.extractiveFallbackCount,
+      recencyWindowHours,
+      durationMs: Date.now() - startedAt,
+    };
+  }
+}

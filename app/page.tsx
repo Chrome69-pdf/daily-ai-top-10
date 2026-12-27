@@ -1,65 +1,49 @@
-import { loadLatestEdition } from "@/lib/storage";
+import { Suspense } from "react";
+import { isEditionStale, loadLatestEdition } from "@/lib/storage/editions";
+import { buildEditionJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils/seo";
+import { HeroSection } from "@/components/HeroSection";
+import { NewsList } from "@/components/NewsList";
+import { EmptyState } from "@/components/EmptyState";
+import { LoadingState } from "@/components/LoadingState";
 
-export const revalidate = 3600;   // refresh at most once an hour
+export const revalidate = 3600;
 
-export default async function Home() {
+export default async function HomePage() {
   const edition = await loadLatestEdition();
+  const stale = edition ? isEditionStale(edition.generatedAt) : false;
+  const jsonLd = edition ? buildEditionJsonLd(edition, getSiteBaseUrl()) : null;
 
   return (
-    <main className="min-h-screen bg-white text-gray-900 dark:bg-gray-950 dark:text-gray-100">
-      <div className="mx-auto max-w-3xl px-4 py-8 sm:px-6 sm:py-12">
-        <header className="mb-8">
-          <h1 className="text-3xl font-bold sm:text-4xl">Daily AI Top 10</h1>
-          <p className="mt-2 text-sm text-gray-600 dark:text-gray-400">
-            {edition
-              ? `Edition for ${edition.date}. Updated daily at 08:00 UTC.`
-              : "No edition has been published yet."}
-          </p>
-        </header>
-
-        {edition && edition.items.length > 0 ? (
-          <ol className="space-y-6">
-            {edition.items.map((item) => (
-              <li
-                key={item.url}
-                className="border-b border-gray-200 pb-6 dark:border-gray-800"
-              >
-                <div className="flex gap-4">
-                  <span className="text-2xl font-bold text-gray-400 dark:text-gray-600">
-                    {item.rank}
-                  </span>
-                  <div className="min-w-0">
-                    <a
-                      href={item.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-lg font-semibold leading-snug hover:underline"
-                    >
-                      {item.title}
-                    </a>
-                    <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                      {item.source}
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed">{item.summary}</p>
-                    <p className="mt-2 text-sm italic text-gray-600 dark:text-gray-400">
-                      {item.whyItMatters}
-                    </p>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <p className="text-gray-600 dark:text-gray-400">
-            Check back after the next daily update.
-          </p>
-        )}
-
-        <footer className="mt-12 text-xs text-gray-500">
-          Links go to the original publishers. Summaries are short extracts
-          from each source.
-        </footer>
-      </div>
+    <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10">
+      {jsonLd ? (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        />
+      ) : null}
+      {edition && edition.articles.length > 0 ? (
+        <>
+          <HeroSection edition={edition} isStale={stale} />
+          <Suspense fallback={<LoadingState />}>
+            <NewsList articles={edition.articles} />
+          </Suspense>
+        </>
+      ) : (
+        <div className="space-y-6">
+          <header className="space-y-2">
+            <h1 className="text-3xl font-bold tracking-tight text-[var(--fg)] sm:text-4xl">
+              Daily AI Top 10
+            </h1>
+            <p className="text-base text-[var(--fg-secondary)]">
+              Automated daily AI intelligence briefing, updated at 08:00 UTC.
+            </p>
+          </header>
+          <EmptyState
+            title="No daily edition published yet"
+            description="The next scheduled briefing runs at 08:00 UTC. Once verified stories are collected and ranked, they will appear here automatically."
+          />
+        </div>
+      )}
     </main>
   );
 }

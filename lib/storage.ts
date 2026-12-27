@@ -1,33 +1,36 @@
-import { put, head } from "@vercel/blob";
-import type { DailyEdition } from "../types/news";
+import {
+  loadLatestEdition as loadModernLatestEdition,
+  publishEdition,
+} from "./storage/editions";
+import { upgradeLegacyEdition, type DailyEdition } from "@/types/news";
+import type { EditionRecord, PublicEdition } from "@/types/edition";
 
 export async function saveEdition(edition: DailyEdition): Promise<void> {
-  const body = JSON.stringify(edition, null, 2);
+  const upgraded = upgradeLegacyEdition(edition);
+  const record: EditionRecord = {
+    ...upgraded,
+    sourceStatistics: {
+      totalFeeds: upgraded.sourceSummary.totalSources,
+      succeededFeeds: upgraded.sourceSummary.activeSources,
+      failedFeeds: 0,
+      totalFetched: upgraded.articles.length,
+      afterFilter: upgraded.articles.length,
+      afterDedup: upgraded.articles.length,
+      feeds: [],
+    },
+    generationMetadata: {
+      runId: `legacy-${Date.now()}`,
+      durationMs: 0,
+      aiSuccessCount: 0,
+      extractiveFallbackCount: upgraded.articles.length,
+      recencyWindowHours: 36,
+      schemaVersion: 2,
+    },
+  };
 
-  // Dated archive copy. Written once per day.
-  await put(`news/${edition.date}.json`, body, {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
-
-  // Current copy the homepage reads.
-  await put("news/latest.json", body, {
-    access: "public",
-    contentType: "application/json",
-    addRandomSuffix: false,
-    allowOverwrite: true,
-  });
+  await publishEdition(record, { minArticles: 1, minPublishers: 1 });
 }
 
-export async function loadLatestEdition(): Promise<DailyEdition | null> {
-  try {
-    const meta = await head("news/latest.json");
-    const res = await fetch(meta.url, { next: { revalidate: 3600 } });
-    if (!res.ok) return null;
-    return (await res.json()) as DailyEdition;
-  } catch {
-    return null;   // no edition published yet
-  }
+export async function loadLatestEdition(): Promise<PublicEdition | null> {
+  return loadModernLatestEdition();
 }

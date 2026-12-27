@@ -1,0 +1,282 @@
+import { expect, test } from "@playwright/test";
+import { cp, mkdir, rm, stat } from "node:fs/promises";
+import path from "node:path";
+import { LocalFileStorageAdapter } from "@/lib/storage/index";
+import { publishEdition } from "@/lib/storage/editions";
+import type { Article, ArticleCategory } from "@/types/article";
+import type { EditionRecord } from "@/types/edition";
+
+const STORAGE_DIR = path.resolve(process.cwd(), ".local-storage");
+const BACKUP_DIR = path.resolve(process.cwd(), ".local-storage-e2e-backup");
+
+function buildSampleArticles(): Article[] {
+  const specs: Array<{ publisher: string; category: ArticleCategory; headline: string; tags: string[] }> = [
+    {
+      publisher: "OpenAI News",
+      category: "Models",
+      headline: "OpenAI Introduces Next-Gen Reasoning Architecture",
+      tags: ["LLMs", "Safety"],
+    },
+    {
+      publisher: "Google AI Blog",
+      category: "Research",
+      headline: "DeepMind Advances Long-Horizon Protein Simulation",
+      tags: ["Research", "Multimodal"],
+    },
+    {
+      publisher: "MIT Technology Review",
+      category: "Policy",
+      headline: "Global Regulators Publish Foundation Model Audit Standards",
+      tags: ["Regulation", "Safety"],
+    },
+    {
+      publisher: "TechCrunch AI",
+      category: "Startups",
+      headline: "Inference Infrastructure Startup Raises $65M Series B",
+      tags: ["Funding", "Chips & Infra"],
+    },
+    {
+      publisher: "The Verge AI",
+      category: "Tools",
+      headline: "Open-Source Agent SDK Adds Native Local Sandboxing",
+      tags: ["Agents", "Open Source"],
+    },
+    {
+      publisher: "OpenAI News",
+      category: "Robotics",
+      headline: "Embodied Manipulation Dataset Doubles Warehouse Accuracy",
+      tags: ["Robotics"],
+    },
+    {
+      publisher: "Google AI Blog",
+      category: "Tools",
+      headline: "Developer CLI Ships Structured Output Evaluation Suite",
+      tags: ["Agents"],
+    },
+    {
+      publisher: "MIT Technology Review",
+      category: "Research",
+      headline: "Sparse Attention Cuts Long-Context Memory Overhead by 45%",
+      tags: ["LLMs", "Research"],
+    },
+    {
+      publisher: "TechCrunch AI",
+      category: "Industry",
+      headline: "Enterprise AI Adoption Survey Highlights Governance Gaps",
+      tags: ["Regulation"],
+    },
+    {
+      publisher: "The Verge AI",
+      category: "Models",
+      headline: "Multimodal Edge Weights Run Smoothly on Laptop NPUs",
+      tags: ["Open Source", "Multimodal"],
+    },
+  ];
+
+  return specs.map((spec, idx) => {
+    const rank = idx + 1;
+    const id = `e2e00000000${rank}`.slice(-12);
+    const slug = `e2e-story-${rank}-${id.slice(0, 8)}`;
+    const score = 95 - idx * 3;
+    return {
+      id,
+      slug,
+      rank,
+      headline: spec.headline,
+      originalUrl: `https://example.com/ai/story-${rank}`,
+      publisher: spec.publisher,
+      publishedAt: "2026-12-27T07:00:00.000Z",
+      summary: `${spec.headline} — structured briefing summary for automated E2E verification.`,
+      whyItMatters: "Demonstrates measurable progress across production AI systems.",
+      keyTakeaways: [
+        "Verified deterministic takeaway one.",
+        "Verified deterministic takeaway two.",
+      ],
+      category: spec.category,
+      tags: spec.tags,
+      score,
+      rankingBreakdown: {
+        industryImpact: score,
+        technicalSignificance: score - 2,
+        sourceCredibility: 88,
+        recency: 96,
+        broaderInterest: 80,
+        totalScore: score,
+        weights: {
+          industryImpact: 0.3,
+          technicalSignificance: 0.25,
+          sourceCredibility: 0.2,
+          recency: 0.15,
+          broaderInterest: 0.1,
+        },
+        diversityPenalty: 0,
+        clusterBoost: rank === 1 ? 8 : 0,
+        explanation: `Scored ${score}/100 across weighted impact and credibility signals.`,
+      },
+      rankingExplanation: `Scored ${score}/100 across weighted impact and credibility signals.`,
+      generation: "ai",
+      clusterSize: rank === 1 ? 3 : 1,
+      relatedSources:
+        rank === 1
+          ? [
+              {
+                name: "TechCrunch AI",
+                url: "https://techcrunch.com/e2e-corroboration",
+                publishedAt: "2026-12-27T07:30:00.000Z",
+              },
+            ]
+          : [],
+      editionDate: "2026-12-27",
+    };
+  });
+}
+
+let hadExistingStorage = false;
+
+test.beforeAll(async () => {
+  try {
+    await stat(STORAGE_DIR);
+    hadExistingStorage = true;
+    await rm(BACKUP_DIR, { recursive: true, force: true });
+    await cp(STORAGE_DIR, BACKUP_DIR, { recursive: true });
+  } catch {
+    hadExistingStorage = false;
+  }
+
+  await rm(STORAGE_DIR, { recursive: true, force: true });
+  await mkdir(STORAGE_DIR, { recursive: true });
+
+  const articles = buildSampleArticles();
+  const record: EditionRecord = {
+    date: "2026-12-27",
+    generatedAt: new Date().toISOString(),
+    status: "success",
+    editorialIntro: "UTC edition for 2026-12-27 covering Models, Research, Policy.",
+    articles,
+    sourceSummary: {
+      totalSources: 5,
+      activeSources: 5,
+      candidatesEvaluated: 24,
+      aiGeneratedCount: 10,
+      extractiveCount: 0,
+    },
+    sourceStatistics: {
+      totalFeeds: 5,
+      succeededFeeds: 5,
+      failedFeeds: 0,
+      totalFetched: 42,
+      afterFilter: 28,
+      afterDedup: 24,
+      feeds: [],
+    },
+    generationMetadata: {
+      runId: "2026-12-27-e2eseed",
+      durationMs: 2500,
+      aiProvider: "mock",
+      aiModel: "mock-model",
+      aiSuccessCount: 10,
+      extractiveFallbackCount: 0,
+      recencyWindowHours: 36,
+      schemaVersion: 2,
+    },
+  };
+
+  await publishEdition(record, {}, new LocalFileStorageAdapter(STORAGE_DIR));
+});
+
+test.afterAll(async () => {
+  await rm(STORAGE_DIR, { recursive: true, force: true });
+  if (hadExistingStorage) {
+    await cp(BACKUP_DIR, STORAGE_DIR, { recursive: true });
+    await rm(BACKUP_DIR, { recursive: true, force: true });
+  }
+});
+
+test.describe("Daily AI Top 10 E2E", () => {
+  test("homepage renders featured story, search, category filtering, and breakdown", async ({ page }) => {
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await page.goto("/");
+
+    await expect(page.getByRole("heading", { name: /Today's AI Briefing/i })).toBeVisible();
+    await expect(page.getByText("#1 Top Story")).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" })
+    ).toBeVisible();
+
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/home-desktop.png" });
+    }
+
+    // Category filtering updates list & URL
+    await page.getByRole("button", { name: /^Policy/i }).click();
+    await expect(page).toHaveURL(/category=Policy/);
+    await expect(
+      page.getByRole("heading", {
+        name: "Global Regulators Publish Foundation Model Audit Standards",
+      })
+    ).toBeVisible();
+
+    // Search filters across stories
+    await page.getByRole("button", { name: "All" }).click();
+    const searchInput = page.getByLabel("Search AI stories");
+    await searchInput.fill("Protein");
+    await expect(page).toHaveURL(/q=Protein/);
+    await expect(
+      page.getByRole("heading", {
+        name: "DeepMind Advances Long-Horizon Protein Simulation",
+      })
+    ).toBeVisible();
+  });
+
+  test("navigates to article detail page and archive page", async ({ page }) => {
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+    await page.goto("/");
+    await page.getByRole("link", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" }).click();
+
+    await expect(page).toHaveURL(/\/article\/e2e-story-1-/);
+    await expect(page.getByText("Key takeaways")).toBeVisible();
+    await expect(page.getByText("Industry impact")).toBeVisible();
+
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/article-detail.png" });
+    }
+
+    await page.getByRole("link", { name: "Archive" }).first().click();
+    await expect(page).toHaveURL(/\/archive/);
+    await expect(page.getByRole("heading", { name: /Edition Archive/i })).toBeVisible();
+    await expect(page.getByText("2026-12-27 (UTC)")).toBeVisible();
+
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/archive-desktop.png" });
+    }
+  });
+
+  test("mobile navigation menu works without horizontal overflow", async ({ page }) => {
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.emulateMedia({ colorScheme: "dark" });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/");
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth > document.documentElement.clientWidth
+    );
+    expect(overflow).toBe(false);
+
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/home-mobile.png" });
+    }
+
+    const menuButton = page.getByRole("button", { name: /Open navigation menu/i });
+    await menuButton.click();
+    await expect(page.locator("#mobile-primary-menu")).toBeVisible();
+    await page.locator("#mobile-primary-menu").getByRole("link", { name: "Archive" }).click();
+    await expect(page).toHaveURL(/\/archive/);
+  });
+});
