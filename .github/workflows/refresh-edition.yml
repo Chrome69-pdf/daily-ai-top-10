@@ -35,3 +35,8 @@ jobs:
             echo "Cron trigger failed with HTTP $http_code" >&2
             exit 1
           fi
+
+          if [ "$http_code" -eq 202 ] && ! grep -q "Edition rejected by publication gate" /tmp/cron-response.json; then
+            echo "Cron trigger returned 202 with an unexpected pipeline error" >&2
+            exit 1
+          fi

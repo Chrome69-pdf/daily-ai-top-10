@@ -104,6 +104,12 @@ export class LocalFileStorageAdapter implements StorageAdapter {
       existingRaw = null;
     }
 
+    if (options.ifMatch !== undefined && options.allowOverwrite === false) {
+      throw new Error(
+        "ifMatch and allowOverwrite: false are contradictory. ifMatch is used for conditional overwrites, which requires allowOverwrite to be true."
+      );
+    }
+
     if (options.ifMatch !== undefined) {
       if (existingRaw === null || computeEtag(existingRaw) !== options.ifMatch) {
         throw new StorageConflictError(key);

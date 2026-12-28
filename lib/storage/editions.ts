@@ -102,7 +102,7 @@ async function updateWithOptimisticRetry<T>(
     const nextValue = updater(existing?.data ?? null);
     try {
       await storage.putJson(key, nextValue, {
-        allowOverwrite: existing === null,
+        allowOverwrite: existing !== null,
         ifMatch: existing?.etag,
         cacheControlMaxAge: MUTABLE_CACHE_SECONDS,
       });

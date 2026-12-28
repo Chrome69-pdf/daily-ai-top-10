@@ -109,7 +109,11 @@ describe("Storage adapter contract & atomic edition publishing", () => {
         adapter.putJson("news/test.json", { v: 3 }, { ifMatch: "wrong-etag" })
       ).rejects.toThrow(StorageConflictError);
 
-      const second = await adapter.putJson("news/test.json", { v: 3 }, { ifMatch: first.etag });
+      await expect(
+        adapter.putJson("news/test.json", { v: 3 }, { ifMatch: first.etag, allowOverwrite: false })
+      ).rejects.toThrow(/contradictory/i);
+
+      const second = await adapter.putJson("news/test.json", { v: 3 }, { ifMatch: first.etag, allowOverwrite: true });
       expect(second.etag).not.toBe(first.etag);
     } finally {
       await rm(tmpDir, { recursive: true, force: true });
@@ -152,6 +156,18 @@ describe("Storage adapter contract & atomic edition publishing", () => {
       expect(archive).toHaveLength(1);
       expect(archive[0].featuredSlug).toBe(goodArticles[0].slug);
 
+      // Publishing a second edition updates existing monthly archive & manifest cleanly via ifMatch
+      const nextDayArticles = [
+        makeArticle(1, "OpenAI News"),
+        makeArticle(2, "Google DeepMind Blog"),
+        makeArticle(3, "MIT Technology Review"),
+        makeArticle(4, "TechCrunch AI"),
+        makeArticle(5, "Ars Technica AI"),
+      ].map((a) => ({ ...a, slug: `${a.slug}-day2`, editionDate: "2026-12-28" }));
+      await publishEdition(makeEdition(nextDayArticles, "run-good-2", "2026-12-28"), {}, adapter);
+      const updatedArchive = await loadAllArchiveEditions(adapter);
+      expect(updatedArchive.map((e) => e.date)).toEqual(["2026-12-28", "2026-12-27"]);
+
       // Repair/rebuild index works from immutable snapshots
       await adapter.putJson(
         ARCHIVE_MANIFEST_KEY,
@@ -160,7 +176,7 @@ describe("Storage adapter contract & atomic edition publishing", () => {
       );
       const rebuilt = await rebuildArchiveIndex(adapter);
       expect(rebuilt.monthsRebuilt).toBe(1);
-      expect(rebuilt.editionsIndexed).toBe(1);
+      expect(rebuilt.editionsIndexed).toBe(2);
       const manifest = await adapter.getJson(ARCHIVE_MANIFEST_KEY, archiveManifestSchema);
       expect(manifest?.months).toEqual(["2026-12"]);
       expect(await adapter.listKeys(LATEST_EDITION_KEY)).toEqual([LATEST_EDITION_KEY]);
