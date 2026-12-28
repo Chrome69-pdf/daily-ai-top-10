@@ -7,21 +7,20 @@ import type { Article } from "@/types/article";
 import { extractSafeHref } from "@/lib/utils/url";
 import { SourceBadge } from "./SourceBadge";
 import { RankingBreakdownPanel } from "./RankingBreakdownPanel";
+import { formatIstTimestamp } from "./EditionDate";
 
-function formatShortTime(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  return d.toISOString().slice(0, 16).replace("T", " ") + " UTC";
-}
+export type NewsCardVariant = "briefing" | "digest";
 
 export function NewsCard({
   article,
   isBookmarked,
   onToggleBookmark,
+  variant = "briefing",
 }: {
   article: Article;
   isBookmarked: boolean;
   onToggleBookmark: (id: string) => void;
+  variant?: NewsCardVariant;
 }) {
   const [copied, setCopied] = useState(false);
   const safeHref = extractSafeHref(article.originalUrl);
@@ -51,22 +50,34 @@ export function NewsCard({
     }
   }
 
+  const isDigest = variant === "digest";
+
   return (
-    <article className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 transition-colors hover:border-[var(--border-strong)] sm:p-6">
+    <article
+      className={
+        isDigest
+          ? "flex w-full flex-col justify-between border-t border-[var(--border)] pt-5 pb-6 transition-colors"
+          : "flex w-full flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[var(--shadow-card)] transition-colors hover:border-[var(--border-strong)] sm:p-6"
+      }
+    >
       <div>
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3">
             <span
               aria-label={`Rank ${article.rank}`}
-              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--surface-elevated)] font-mono text-sm font-bold text-[var(--accent-strong)] border border-[var(--border)]"
+              className={
+                isDigest
+                  ? "tabular-nums font-mono text-base font-bold text-[var(--accent-strong)]"
+                  : "tabular-nums inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--surface-elevated)] font-mono text-sm font-bold text-[var(--accent-strong)]"
+              }
             >
               #{article.rank}
             </span>
             <time
               dateTime={article.publishedAt}
-              className="text-xs text-[var(--fg-muted)]"
+              className="tabular-nums font-mono text-xs text-[var(--fg-muted)]"
             >
-              {formatShortTime(article.publishedAt)}
+              {formatIstTimestamp(article.publishedAt)}
             </time>
           </div>
 
@@ -75,7 +86,11 @@ export function NewsCard({
               type="button"
               onClick={() => onToggleBookmark(article.id)}
               aria-pressed={isBookmarked}
-              aria-label={isBookmarked ? `Remove ${article.headline} from saved` : `Save ${article.headline}`}
+              aria-label={
+                isBookmarked
+                  ? `Remove ${article.headline} from saved`
+                  : `Save ${article.headline}`
+              }
               className={`inline-flex h-9 w-9 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
                 isBookmarked
                   ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
@@ -113,7 +128,13 @@ export function NewsCard({
           />
         </div>
 
-        <h3 className="mt-3 text-lg font-semibold leading-snug text-[var(--fg)]">
+        <h3
+          className={
+            isDigest
+              ? "mt-3 text-lg font-semibold leading-snug text-[var(--fg)]"
+              : "font-editorial mt-3 text-xl font-semibold leading-snug text-[var(--fg)]"
+          }
+        >
           <Link
             href={`/article/${article.slug}`}
             className="hover:text-[var(--accent-strong)] hover:underline"
@@ -122,23 +143,27 @@ export function NewsCard({
           </Link>
         </h3>
 
-        <p className="mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
+        <p
+          className={`prose-measure mt-2.5 text-sm leading-relaxed text-[var(--fg-secondary)] ${
+            isDigest ? "line-clamp-3" : "line-clamp-4"
+          }`}
+        >
           {article.summary}
         </p>
 
         {article.whyItMatters ? (
-          <p className="mt-3 rounded-lg border-l-2 border-[var(--accent)] bg-[var(--surface-elevated)]/60 px-3 py-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
+          <p className="mt-3 rounded-lg bg-[var(--surface-elevated)]/70 px-3 py-2 text-xs leading-relaxed text-[var(--fg-secondary)]">
             <span className="font-semibold text-[var(--fg)]">Why it matters: </span>
             {article.whyItMatters}
           </p>
         ) : null}
 
-        {article.tags.length > 0 ? (
+        {article.tags.length > 0 && !isDigest ? (
           <ul className="mt-3 flex flex-wrap gap-1.5" aria-label="Story tags">
             {article.tags.map((tag) => (
               <li
                 key={tag}
-                className="rounded-md border border-[var(--border)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]"
+                className="rounded-md bg-[var(--surface-elevated)] px-2 py-0.5 text-[11px] text-[var(--fg-muted)]"
               >
                 {tag}
               </li>

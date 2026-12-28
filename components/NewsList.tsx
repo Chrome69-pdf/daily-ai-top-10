@@ -2,6 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { extractCompaniesAndModels } from "@/lib/news/entities";
 import type { Article, ArticleCategory } from "@/types/article";
 import { ARTICLE_CATEGORIES } from "@/types/article";
 import { CategoryFilter, type CategorySelection } from "./CategoryFilter";
@@ -9,6 +10,7 @@ import { SearchBar } from "./SearchBar";
 import { NewsCard } from "./NewsCard";
 import { EmptyState } from "./EmptyState";
 import { TrendingTopics } from "./TrendingTopics";
+import { CompaniesModelsSection } from "./CompaniesModelsSection";
 
 const BOOKMARKS_KEY = "daily-ai-bookmarks-v1";
 const EMPTY_BOOKMARKS: string[] = [];
@@ -123,11 +125,13 @@ export function NewsList({ articles }: { articles: Article[] }) {
     [articles, savedIds]
   );
 
+  const entities = useMemo(() => extractCompaniesAndModels(articles), [articles]);
+
+  const isFiltering = Boolean(query.trim()) || selectedCategory !== "All";
+
   const filteredArticles = useMemo(() => {
     const normalizedQuery = query.trim().toLowerCase();
-    const isUnfiltered = !normalizedQuery && selectedCategory === "All";
-    // When unfiltered, #1 is already featured in HeroSection, so show #2-#10 here.
-    const pool = isUnfiltered && articles.length > 1 ? articles.slice(1) : articles;
+    const pool = !isFiltering && articles.length > 1 ? articles.slice(1) : articles;
 
     return pool.filter((article) => {
       if (selectedCategory === "Saved" && !savedIds.includes(article.id)) {
@@ -154,27 +158,42 @@ export function NewsList({ articles }: { articles: Article[] }) {
 
       return haystack.includes(normalizedQuery);
     });
-  }, [articles, query, selectedCategory, savedIds]);
+  }, [articles, query, selectedCategory, savedIds, isFiltering]);
 
-  const isFiltering = Boolean(query.trim()) || selectedCategory !== "All";
+  // Dynamic tier slicing for unfiltered editions (scales cleanly from 5 to 10 items)
+  const topBriefings = useMemo(() => {
+    if (isFiltering) return [];
+    const remaining = filteredArticles;
+    if (remaining.length <= 3) return remaining;
+    return remaining.slice(0, 3);
+  }, [filteredArticles, isFiltering]);
+
+  const digestItems = useMemo(() => {
+    if (isFiltering || filteredArticles.length <= 3) return [];
+    return filteredArticles.slice(3);
+  }, [filteredArticles, isFiltering]);
 
   return (
-    <section aria-labelledby="ranked-stories-heading" className="mt-10 space-y-6">
+    <section aria-labelledby="ranked-stories-heading" className="mt-10 space-y-8">
       <div className="flex flex-col gap-4 border-b border-[var(--border)] pb-6">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2
               id="ranked-stories-heading"
-              className="text-xl font-semibold tracking-tight text-[var(--fg)] sm:text-2xl"
+              className="font-editorial text-2xl font-semibold tracking-tight text-[var(--fg)]"
             >
-              {isFiltering ? "Matching Stories" : "Ranked Briefing (#2 - #10)"}
+              {isFiltering ? "Matching Stories" : "Top Briefings & Digest"}
             </h2>
             <p className="mt-1 text-sm text-[var(--fg-muted)]">
-              Filter by topic or search across headlines, publishers, and technologies.
+              Filter by topic or search across headlines, publishers, companies, and models.
             </p>
           </div>
-          <span className="font-mono text-xs text-[var(--fg-muted)]">
-            Showing {filteredArticles.length} {filteredArticles.length === 1 ? "story" : "stories"}
+          <span
+            aria-live="polite"
+            className="tabular-nums font-mono text-xs text-[var(--fg-muted)]"
+          >
+            Showing {filteredArticles.length}{" "}
+            {filteredArticles.length === 1 ? "story" : "stories"}
           </span>
         </div>
 
@@ -188,42 +207,95 @@ export function NewsList({ articles }: { articles: Article[] }) {
         />
       </div>
 
-      {filteredArticles.length > 0 ? (
-        <ol className="grid gap-5 md:grid-cols-2">
-          {filteredArticles.map((article) => (
-            <li key={article.id} className="flex">
-              <div className="flex w-full">
+      {isFiltering ? (
+        filteredArticles.length > 0 ? (
+          <ol className="grid gap-5 md:grid-cols-2">
+            {filteredArticles.map((article) => (
+              <li key={article.id} className="flex">
                 <NewsCard
                   article={article}
+                  variant="briefing"
                   isBookmarked={savedIds.includes(article.id)}
                   onToggleBookmark={handleToggleBookmark}
                 />
-              </div>
-            </li>
-          ))}
-        </ol>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <EmptyState
+            title="No matching stories"
+            description={
+              selectedCategory === "Saved"
+                ? "Bookmark stories from today's briefing to keep a quick reading list here."
+                : "No stories in today's edition match your current search or category filter."
+            }
+            actionLabel="Reset filters"
+            onAction={() => {
+              setQuery("");
+              setSelectedCategory("All");
+              updateUrlParams("", "All");
+            }}
+          />
+        )
       ) : (
-        <EmptyState
-          title="No matching stories"
-          description={
-            selectedCategory === "Saved"
-              ? "Bookmark stories from today's briefing to keep a quick reading list here."
-              : "No stories in today's edition match your current search or category filter."
-          }
-          actionLabel="Reset filters"
-          onAction={() => {
-            setQuery("");
-            setSelectedCategory("All");
-            updateUrlParams("", "All");
-          }}
-        />
+        <div className="space-y-10">
+          {topBriefings.length > 0 ? (
+            <ol
+              aria-label="Top briefings"
+              className={`grid gap-5 md:grid-cols-2 ${
+                topBriefings.length >= 3 ? "xl:grid-cols-3" : ""
+              }`}
+            >
+              {topBriefings.map((article) => (
+                <li key={article.id} className="flex">
+                  <NewsCard
+                    article={article}
+                    variant="briefing"
+                    isBookmarked={savedIds.includes(article.id)}
+                    onToggleBookmark={handleToggleBookmark}
+                  />
+                </li>
+              ))}
+            </ol>
+          ) : null}
+
+          {digestItems.length > 0 ? (
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold text-[var(--fg-secondary)]">
+                More in Today&apos;s Top {articles.length}
+              </h3>
+              <ol
+                aria-label="Ranked digest"
+                className="grid gap-x-10 md:grid-cols-2"
+              >
+                {digestItems.map((article) => (
+                  <li key={article.id} className="flex">
+                    <NewsCard
+                      article={article}
+                      variant="digest"
+                      isBookmarked={savedIds.includes(article.id)}
+                      onToggleBookmark={handleToggleBookmark}
+                    />
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
+        </div>
       )}
 
-      <TrendingTopics
-        articles={articles}
-        onSelectQuery={handleQueryChange}
-        onSelectCategory={handleCategoryChange}
-      />
+      <div className="space-y-6 pt-2">
+        <CompaniesModelsSection
+          entities={entities}
+          onSelectEntity={(name) => handleQueryChange(name)}
+        />
+
+        <TrendingTopics
+          articles={articles}
+          onSelectQuery={handleQueryChange}
+          onSelectCategory={handleCategoryChange}
+        />
+      </div>
     </section>
   );
 }

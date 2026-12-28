@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { loadAllArchiveEditions, loadLatestEdition } from "@/lib/storage/editions";
 import { getSiteBaseUrl } from "@/lib/utils/seo";
 
-export const revalidate = 3600;
+export const revalidate = 1800;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = getSiteBaseUrl();
@@ -15,13 +15,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     {
       url: `${baseUrl}/`,
       lastModified: latest?.generatedAt ? new Date(latest.generatedAt) : new Date(),
-      changeFrequency: "daily",
+      changeFrequency: "hourly",
       priority: 1,
     },
     {
       url: `${baseUrl}/archive`,
       lastModified: latest?.generatedAt ? new Date(latest.generatedAt) : new Date(),
-      changeFrequency: "daily",
+      changeFrequency: "hourly",
       priority: 0.8,
     },
   ];

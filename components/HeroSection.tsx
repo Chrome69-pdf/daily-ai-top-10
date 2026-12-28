@@ -12,8 +12,8 @@ export function HeroSection({
   const leadStory = edition.articles[0];
 
   return (
-    <section aria-labelledby="edition-heading" className="space-y-6">
-      <div className="space-y-3">
+    <section aria-labelledby="edition-heading" className="space-y-7">
+      <header className="space-y-3.5 border-b border-[var(--border)] pb-6">
         <EditionDate
           date={edition.date}
           generatedAt={edition.generatedAt}
@@ -21,23 +21,30 @@ export function HeroSection({
           isStale={isStale}
         />
 
-        <h1
-          id="edition-heading"
-          className="text-3xl font-bold tracking-tight text-[var(--fg)] sm:text-4xl"
-        >
-          Today&apos;s AI Briefing
-        </h1>
+        <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+          <h1
+            id="edition-heading"
+            className="font-editorial text-3xl font-semibold tracking-tight text-[var(--fg)] sm:text-4xl lg:text-[2.75rem]"
+          >
+            Today&apos;s AI Briefing
+          </h1>
 
-        <p className="max-w-3xl text-base leading-relaxed text-[var(--fg-secondary)]">
+          <p className="text-xs font-medium text-[var(--fg-muted)]">
+            <span className="tabular-nums font-mono text-[var(--fg-secondary)]">
+              {edition.sourceSummary.candidatesEvaluated}
+            </span>{" "}
+            stories evaluated across{" "}
+            <span className="tabular-nums font-mono text-[var(--fg-secondary)]">
+              {edition.sourceSummary.activeSources}/{edition.sourceSummary.totalSources}
+            </span>{" "}
+            verified feeds
+          </p>
+        </div>
+
+        <p className="prose-measure text-base leading-relaxed text-[var(--fg-secondary)]">
           {edition.editorialIntro}
         </p>
-
-        <p className="text-xs text-[var(--fg-muted)]">
-          Evaluated {edition.sourceSummary.candidatesEvaluated} deduplicated stories across{" "}
-          {edition.sourceSummary.activeSources} of {edition.sourceSummary.totalSources} verified
-          sources.
-        </p>
-      </div>
+      </header>
 
       {leadStory ? <FeaturedArticle article={leadStory} /> : null}
     </section>

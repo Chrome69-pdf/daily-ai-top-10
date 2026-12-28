@@ -2,26 +2,33 @@
 
 :root {
   color-scheme: light dark;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
 
-  --bg: light-dark(#f8fafc, #0b1020);
-  --surface: light-dark(#ffffff, #12182b);
-  --surface-elevated: light-dark(#f1f5f9, #18213a);
-  --surface-hover: light-dark(#e2e8f0, #1f2a48);
-  --border: light-dark(rgba(15, 23, 42, 0.14), rgba(148, 163, 184, 0.2));
-  --border-strong: light-dark(rgba(15, 23, 42, 0.26), rgba(148, 163, 184, 0.34));
+  --bg: light-dark(#f7f8fb, #0a0f1d);
+  --surface: light-dark(#ffffff, #101729);
+  --surface-elevated: light-dark(#eef2f7, #162038);
+  --surface-hover: light-dark(#e4eaf3, #1d2946);
+  --border: light-dark(rgba(15, 23, 42, 0.13), rgba(148, 163, 184, 0.18));
+  --border-strong: light-dark(rgba(15, 23, 42, 0.24), rgba(148, 163, 184, 0.34));
 
   --fg: light-dark(#0f172a, #f8fafc);
-  --fg-secondary: light-dark(#334155, #cbd5e1);
-  --fg-muted: light-dark(#475569, #94a3b8);
+  --fg-secondary: light-dark(#334155, #d2dce8);
+  --fg-muted: light-dark(#475569, #a3b3c9);
 
-  --accent: light-dark(#4338ca, #818cf8);
+  --accent: light-dark(#4338ca, #7c8cff);
   --accent-strong: light-dark(#3730a3, #a5b4fc);
-  --accent-soft: light-dark(rgba(67, 56, 202, 0.1), rgba(129, 140, 248, 0.14));
-  --accent-blue: light-dark(#1d4ed8, #60a5fa);
+  --accent-soft: light-dark(rgba(67, 56, 202, 0.1), rgba(124, 140, 255, 0.14));
+  --accent-blue: light-dark(#1d4ed8, #38bdf8);
 
   --success: light-dark(#15803d, #4ade80);
   --warning: light-dark(#b45309, #fbbf24);
   --danger: light-dark(#b91c1c, #f87171);
+
+  --shadow-card: light-dark(
+    0 1px 2px rgba(15, 23, 42, 0.04), 0 8px 24px -16px rgba(15, 23, 42, 0.12),
+    0 1px 2px rgba(2, 6, 23, 0.35), 0 12px 28px -18px rgba(2, 6, 23, 0.65)
+  );
 }
 
 :root:has(> head > meta[name="color-scheme"][content="dark"]) {
@@ -37,6 +44,7 @@
   --color-foreground: var(--fg);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-serif: var(--font-newsreader);
 }
 
 html {
@@ -62,6 +70,32 @@ body {
   color: var(--fg);
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   line-height: 1.6;
+  caret-color: var(--accent);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--fg);
+}
+
+.font-editorial {
+  font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
+  font-optical-sizing: auto;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.prose-measure {
+  max-width: 70ch;
+  text-wrap: pretty;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+a {
+  text-underline-offset: 0.2em;
 }
 
 :where(a:any-link, button, input, select, summary):focus-visible {

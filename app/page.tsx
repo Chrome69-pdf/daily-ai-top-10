@@ -1,15 +1,24 @@
 import { Suspense } from "react";
-import { isEditionStale, loadLatestEdition } from "@/lib/storage/editions";
+import {
+  isEditionStale,
+  loadAllArchiveEditions,
+  loadLatestEdition,
+} from "@/lib/storage/editions";
 import { buildEditionJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils/seo";
 import { HeroSection } from "@/components/HeroSection";
 import { NewsList } from "@/components/NewsList";
+import { PreviousEditions } from "@/components/PreviousEditions";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 
-export const revalidate = 3600;
+export const revalidate = 1800;
 
 export default async function HomePage() {
-  const edition = await loadLatestEdition();
+  const [edition, recentEditions] = await Promise.all([
+    loadLatestEdition(),
+    loadAllArchiveEditions(undefined, 4).catch(() => []),
+  ]);
+
   const stale = edition ? isEditionStale(edition.generatedAt) : false;
   const jsonLd = edition ? buildEditionJsonLd(edition, getSiteBaseUrl()) : null;
 
@@ -27,20 +36,21 @@ export default async function HomePage() {
           <Suspense fallback={<LoadingState />}>
             <NewsList articles={edition.articles} />
           </Suspense>
+          <PreviousEditions editions={recentEditions} currentDate={edition.date} />
         </>
       ) : (
         <div className="space-y-6">
           <header className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight text-[var(--fg)] sm:text-4xl">
+            <h1 className="font-editorial text-3xl font-semibold tracking-tight text-[var(--fg)] sm:text-4xl">
               Daily AI Top 10
             </h1>
             <p className="text-base text-[var(--fg-secondary)]">
-              Automated daily AI intelligence briefing, updated at 08:00 UTC.
+              Automated AI intelligence briefing, updated every 6 hours at 12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM IST.
             </p>
           </header>
           <EmptyState
             title="No daily edition published yet"
-            description="The next scheduled briefing runs at 08:00 UTC. Once verified stories are collected and ranked, they will appear here automatically."
+            description="The next scheduled briefing runs every 6 hours in IST (12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST). Once verified stories are collected and ranked, they will appear here automatically."
           />
         </div>
       )}

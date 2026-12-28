@@ -17,16 +17,18 @@ export function Header() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-[var(--border)] bg-[var(--bg)]/92 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-2.5 font-semibold tracking-tight text-[var(--fg)]"
+          className="inline-flex items-center gap-2.5 text-[var(--fg)] transition-opacity hover:opacity-90"
         >
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--accent-soft)] text-[var(--accent)] border border-[var(--border)]">
+          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent-strong)]">
             <Sparkles className="h-4 w-4" aria-hidden="true" />
           </span>
-          <span className="text-base sm:text-lg">Daily AI Top 10</span>
+          <span className="font-editorial text-lg font-semibold tracking-tight sm:text-xl">
+            Daily AI Top 10
+          </span>
         </Link>
 
         <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">

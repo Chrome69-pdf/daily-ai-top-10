@@ -207,7 +207,7 @@ export async function loadLatestEdition(
   return parsed ? toPublicEdition(parsed) : null;
 }
 
-export function isEditionStale(generatedAt: string, maxAgeHours = 30): boolean {
+export function isEditionStale(generatedAt: string, maxAgeHours = 9): boolean {
   const generatedMs = Date.parse(generatedAt);
   if (Number.isNaN(generatedMs)) return false;
   return Date.now() - generatedMs > maxAgeHours * 3_600_000;

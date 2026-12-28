@@ -7,9 +7,9 @@ import { buildArticleJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils
 import { extractSafeHref } from "@/lib/utils/url";
 import { SourceBadge } from "@/components/SourceBadge";
 import { RankingBreakdownPanel } from "@/components/RankingBreakdownPanel";
-import { formatUtcTimestamp } from "@/components/EditionDate";
+import { formatIstTimestamp } from "@/components/EditionDate";
 
-export const revalidate = 3600;
+export const revalidate = 1800;
 
 type ArticlePageProps = {
   params: Promise<{ slug: string }>;
@@ -90,7 +90,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
             <span className="inline-flex items-center gap-1">
               <Calendar className="h-3.5 w-3.5" aria-hidden="true" />
               <time dateTime={article.publishedAt}>
-                {formatUtcTimestamp(article.publishedAt)}
+                {formatIstTimestamp(article.publishedAt)}
               </time>
             </span>
             {article.metadata?.readingTimeMinutes ? (
@@ -109,7 +109,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           clusterSize={article.clusterSize}
         />
 
-        <h1 className="text-2xl font-bold leading-tight tracking-tight text-[var(--fg)] sm:text-3xl">
+        <h1 className="font-editorial text-2xl font-semibold leading-tight text-[var(--fg)] sm:text-3xl lg:text-4xl">
           {article.headline}
         </h1>
 

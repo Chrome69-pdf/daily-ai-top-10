@@ -1,0 +1,37 @@
+name: Refresh AI Edition (6h IST)
+
+on:
+  schedule:
+    # 00:00, 06:00, 12:00, 18:00 IST (UTC+05:30)
+    - cron: "30 0,6,12,18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trigger-cron:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger live edition pipeline
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.PRODUCTION_URL || 'https://daily-ai-top-10-uagy.vercel.app' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Error: CRON_SECRET repository secret is not configured." >&2
+            exit 1
+          fi
+
+          http_code=$(curl -sS -o /tmp/cron-response.json -w "%{http_code}" --max-time 75 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            "${SITE_URL%/}/api/cron/daily")
+
+          cat /tmp/cron-response.json
+          echo ""
+          echo "HTTP status: $http_code"
+
+          if [ "$http_code" -ne 200 ] && [ "$http_code" -ne 202 ]; then
+            echo "Cron trigger failed with HTTP $http_code" >&2
+            exit 1
+          fi

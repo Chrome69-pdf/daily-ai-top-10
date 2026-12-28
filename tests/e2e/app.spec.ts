@@ -151,7 +151,7 @@ test.beforeAll(async () => {
     date: "2026-12-27",
     generatedAt: new Date().toISOString(),
     status: "success",
-    editorialIntro: "UTC edition for 2026-12-27 covering Models, Research, Policy.",
+    editorialIntro: "IST edition for 2026-12-27 covering Models, Research, Policy.",
     articles,
     sourceSummary: {
       totalSources: 5,
@@ -200,10 +200,20 @@ test.describe("Daily AI Top 10 E2E", () => {
     }
     await page.goto("/");
 
+    const heroRegion = page.getByRole("region", { name: "Today's AI Briefing" });
     await expect(page.getByRole("heading", { name: /Today's AI Briefing/i })).toBeVisible();
-    await expect(page.getByText("#1 Top Story")).toBeVisible();
+    await expect(heroRegion.getByText("#1 Lead Story")).toBeVisible();
     await expect(
-      page.getByRole("heading", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" })
+      heroRegion.getByRole("heading", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /AI Companies & Models/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Trending AI Topics/i })
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: /Edition History|Previous Editions/i })
     ).toBeVisible();
 
     if (process.env.CAPTURE_SCREENSHOTS === "1") {
@@ -211,7 +221,8 @@ test.describe("Daily AI Top 10 E2E", () => {
     }
 
     // Category filtering updates list & URL
-    await page.getByRole("button", { name: /^Policy/i }).click();
+    const categoryGroup = page.getByRole("group", { name: "Filter stories by category" });
+    await categoryGroup.getByRole("button", { name: /^Policy/i }).click();
     await expect(page).toHaveURL(/category=Policy/);
     await expect(
       page.getByRole("heading", {
@@ -220,7 +231,7 @@ test.describe("Daily AI Top 10 E2E", () => {
     ).toBeVisible();
 
     // Search filters across stories
-    await page.getByRole("button", { name: "All" }).click();
+    await categoryGroup.getByRole("button", { name: "All" }).click();
     const searchInput = page.getByLabel("Search AI stories");
     await searchInput.fill("Protein");
     await expect(page).toHaveURL(/q=Protein/);
@@ -237,7 +248,8 @@ test.describe("Daily AI Top 10 E2E", () => {
       await page.setViewportSize({ width: 1440, height: 900 });
     }
     await page.goto("/");
-    await page.getByRole("link", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" }).click();
+    const heroRegion = page.getByRole("region", { name: "Today's AI Briefing" });
+    await heroRegion.getByRole("link", { name: "OpenAI Introduces Next-Gen Reasoning Architecture" }).click();
 
     await expect(page).toHaveURL(/\/article\/e2e-story-1-/);
     await expect(page.getByText("Key takeaways")).toBeVisible();
@@ -250,7 +262,7 @@ test.describe("Daily AI Top 10 E2E", () => {
     await page.getByRole("link", { name: "Archive" }).first().click();
     await expect(page).toHaveURL(/\/archive/);
     await expect(page.getByRole("heading", { name: /Edition Archive/i })).toBeVisible();
-    await expect(page.getByText("2026-12-27 (UTC)")).toBeVisible();
+    await expect(page.getByText("2026-12-27 (IST)")).toBeVisible();
 
     if (process.env.CAPTURE_SCREENSHOTS === "1") {
       await page.screenshot({ path: "docs/screenshots/archive-desktop.png" });

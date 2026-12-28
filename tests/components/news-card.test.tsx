@@ -88,4 +88,26 @@ describe("NewsCard component", () => {
 
     expect(screen.queryByRole("link", { name: /Original source/i })).not.toBeInTheDocument();
   });
+
+  it("renders digest variant cleanly in extractive mode without whyItMatters", () => {
+    render(
+      <NewsCard
+        variant="digest"
+        article={{
+          ...SAMPLE_ARTICLE,
+          rank: 6,
+          generation: "extractive",
+          whyItMatters: undefined,
+          keyTakeaways: [],
+        }}
+        isBookmarked={false}
+        onToggleBookmark={() => {}}
+      />
+    );
+
+    expect(screen.getByText("#6")).toBeInTheDocument();
+    expect(screen.getByText("Extract")).toBeInTheDocument();
+    expect(screen.queryByText(/Why it matters:/i)).not.toBeInTheDocument();
+    expect(screen.getByText("Why ranked #6")).toBeInTheDocument();
+  });
 });

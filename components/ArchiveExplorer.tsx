@@ -299,7 +299,7 @@ export function ArchiveExplorer({
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
                     <Calendar className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                    <time dateTime={edition.date}>{edition.date} (UTC)</time>
+                    <time dateTime={edition.date}>{edition.date} (IST)</time>
                   </div>
                   <div className="flex items-center gap-3 text-xs text-[var(--fg-muted)]">
                     <span>{edition.articleCount} ranked stories</span>

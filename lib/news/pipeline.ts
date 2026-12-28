@@ -35,6 +35,12 @@ export type DailyPipelineResult = {
   durationMs: number;
 };
 
+const IST_OFFSET_MS = 5.5 * 60 * 60 * 1000;
+
+function formatIstDate(nowMs: number): string {
+  return new Date(nowMs + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
 function buildEditorialIntro(articles: Article[], date: string): string {
   const categories = Array.from(new Set(articles.map((a) => a.category))).slice(0, 3);
   const top = articles[0];
@@ -42,7 +48,7 @@ function buildEditorialIntro(articles: Article[], date: string): string {
     return `Curated AI news briefing for ${date}.`;
   }
   const focus = categories.length > 0 ? categories.join(", ") : "AI developments";
-  return `UTC edition for ${date} covering ${focus}, led by ${top.publisher}: "${top.headline}".`;
+  return `IST edition for ${date} covering ${focus}, led by ${top.publisher}: "${top.headline}".`;
 }
 
 function determineStatus(
@@ -65,7 +71,7 @@ export async function runDailyPipeline(
 ): Promise<DailyPipelineResult> {
   const startedAt = Date.now();
   const nowMs = options.nowMs ?? Date.now();
-  const editionDate = new Date(nowMs).toISOString().slice(0, 10);
+  const editionDate = formatIstDate(nowMs);
   const storage = options.storage ?? getDefaultStorageAdapter();
   const minArticles = options.publishOptions?.minArticles ?? 5;
   const minPublishers = options.publishOptions?.minPublishers ?? 3;
