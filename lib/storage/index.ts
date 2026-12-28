@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, list, put } from "@vercel/blob";
+import { BlobPreconditionFailedError, get, head, list, put } from "@vercel/blob";
 import type { z } from "zod";
 
 export class StorageConflictError extends Error {
@@ -175,21 +175,34 @@ export class VercelBlobStorageAdapter implements StorageAdapter {
   ): Promise<{ data: T; etag: string } | null> {
     const safeKey = normalizeStorageKey(key);
     try {
-      const response = await get(safeKey, {
-        access: "public",
-        useCache: options.bypassCache ? false : true,
-      });
+      let text: string;
+      let etag: string;
 
-      if (!response || response.statusCode !== 200 || !response.stream) {
-        return null;
+      if (options.bypassCache) {
+        const meta = await head(safeKey);
+        const fetchUrl = new URL(meta.url);
+        fetchUrl.searchParams.set("etag", meta.etag);
+        const res = await fetch(fetchUrl.toString(), { cache: "no-store" });
+        if (!res.ok) return null;
+        text = await res.text();
+        etag = meta.etag;
+      } else {
+        const response = await get(safeKey, {
+          access: "public",
+          useCache: true,
+        });
+        if (!response || response.statusCode !== 200 || !response.stream) {
+          return null;
+        }
+        text = await new Response(response.stream).text();
+        etag = response.blob.etag;
       }
 
-      const text = await new Response(response.stream).text();
       const parsedJson: unknown = JSON.parse(text);
       const validated = schema.safeParse(parsedJson);
       if (!validated.success) return null;
 
-      return { data: validated.data, etag: response.blob.etag };
+      return { data: validated.data, etag };
     } catch {
       return null;
     }
