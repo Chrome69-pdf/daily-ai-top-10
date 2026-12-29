@@ -9,6 +9,7 @@ import { ThemeToggle } from "./ThemeToggle";
 const NAV_LINKS = [
   { href: "/", label: "Home" },
   { href: "/archive", label: "Archive" },
+  { href: "/methodology", label: "Methodology" },
   { href: "/#categories", label: "Categories" },
 ];
 

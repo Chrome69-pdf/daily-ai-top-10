@@ -44,6 +44,16 @@ export const metadata: Metadata = {
     "AI research",
     "daily briefing",
   ],
+  alternates: {
+    types: {
+      "application/rss+xml": [
+        { url: "/feed.xml", title: "Daily AI Top 10 RSS Feed" },
+      ],
+    },
+  },
+  verification: process.env.GOOGLE_SITE_VERIFICATION
+    ? { google: process.env.GOOGLE_SITE_VERIFICATION }
+    : undefined,
   openGraph: {
     type: "website",
     title: SITE_TITLE,

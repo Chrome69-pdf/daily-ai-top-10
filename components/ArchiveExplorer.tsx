@@ -301,12 +301,18 @@ export function ArchiveExplorer({
                     <Calendar className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
                     <time dateTime={edition.date}>{edition.date} (IST)</time>
                   </div>
-                  <div className="flex items-center gap-3 text-xs text-[var(--fg-muted)]">
+                  <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-muted)]">
                     <span>{edition.articleCount} ranked stories</span>
+                    <Link
+                      href={`/edition/${encodeURIComponent(edition.date)}`}
+                      className="font-medium text-[var(--accent-strong)] hover:underline"
+                    >
+                      Open edition
+                    </Link>
                     <button
                       type="button"
                       onClick={() => updateFilter({ date: edition.date })}
-                      className="font-medium text-[var(--accent-strong)] hover:underline cursor-pointer"
+                      className="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline cursor-pointer"
                     >
                       View all {edition.articleCount}
                     </button>

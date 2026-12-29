@@ -10,7 +10,7 @@ export type ResolvedAIProvider = {
   model: LanguageModel;
 };
 
-const DEFAULT_GOOGLE_MODEL = "gemini-2.5-flash";
+const DEFAULT_GOOGLE_MODEL = "gemini-3.5-flash-lite";
 const DEFAULT_OPENAI_MODEL = "gpt-4o-mini";
 
 /**

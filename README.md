@@ -1,8 +1,12 @@
 # Daily AI Top 10
 
-An AI-powered news intelligence platform that collects AI coverage from verified RSS feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks the top 10 stories with explainable 0–100 score breakdowns, and publishes daily editions automatically in the cloud.
+An open-source AI news intelligence platform that collects AI coverage from verified RSS feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud every 6 hours IST.
 
-> **100% Cloud-Autonomous:** Once deployed to Vercel with Vercel Blob and `CRON_SECRET`, the scheduled cron pipeline, AI enrichment, storage, and static/ISR rendering run entirely on Vercel infrastructure with **zero connection to your local machine**.
+- **Live Demo:** [https://daily-ai-top-10-uagy.vercel.app/](https://daily-ai-top-10-uagy.vercel.app/)
+- **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
+- **License:** [MIT License](LICENSE) *(covers source code and documentation only; third-party news headlines, publisher names, and excerpts remain property of their respective publishers)*
+
+> **100% Cloud-Autonomous:** Once deployed to Vercel with Vercel Blob, `CRON_SECRET`, and GitHub Actions enabled, scheduled ingestion, AI enrichment, storage, RSS generation, and static/ISR rendering run entirely in the cloud with **zero dependency on your local machine**.
 
 ---
 
@@ -20,12 +24,28 @@ An AI-powered news intelligence platform that collects AI coverage from verified
 
 ## Key Features
 
-- **Autonomous Daily Curation:** Scheduled UTC cron (`0 8 * * *`) fetches feeds, filters AI relevance, deduplicates, ranks, and atomically publishes `news/latest.json`.
+- **Hybrid 6-Hour IST Cloud Schedule:** **GitHub Actions** (`.github/workflows/refresh-edition.yml`, `30 0,6,12,18 * * *` UTC = `12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST`) triggers `/api/cron/daily` four times daily, backed by a **Vercel Hobby Cron fallback** (`vercel.json`, `30 0 * * *` UTC = `06:00 IST`).
 - **3-Tier Intelligent Deduplication:** Canonicalizes tracking URLs, compares normalized headlines (preserving short AI tokens like `AI`, `o1`, `o3`, `R1`), and clusters multi-source coverage (`"Covered by N sources"`).
 - **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 6 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
 - **Explainable Ranking Engine:** Transparent 0–100 scoring across 5 weighted dimensions (`30%` Industry Impact, `25%` Technical Significance, `20%` Source Credibility, `15%` Recency, `10%` Broader Interest) with publisher/category diversity caps and per-story *"Why ranked #X"* breakdowns.
-- **Historical Archive & URL-Synced Search:** Browse past editions, filter by category, publisher, tag, or edition date, bookmark stories locally, and inspect per-story briefing pages (`/article/[slug]`).
+- **Public Editions, Archive & Syndication:** Browse today's briefing, inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`).
 - **Security Hardened:** Strict `http:`/`https:` URL validation at both ingestion and render boundaries, constant-time `CRON_SECRET` verification, CSP & security headers, and strict separation of operational metadata from public payloads.
+
+---
+
+## Public Route Map
+
+| Route | Purpose |
+|---|---|
+| `/` | Latest published AI Top 10 briefing, featured story, trending entities, and previous edition links |
+| `/edition/[date]` | Permalinked edition page for a specific `YYYY-MM-DD` date with structured JSON-LD metadata |
+| `/archive` | Cross-edition archive explorer with search, category, publisher, tag, and date filtering |
+| `/article/[slug]` | Per-story intelligence page with full summary, key takeaways, source cluster, and 5-dimension ranking breakdown |
+| `/about` | Project overview, non-commercial principles, verified RSS source list, and GitHub feedback links |
+| `/methodology` | Full explanation of 3-tier deduplication, 5-weight scoring, diversity caps, AI grounding, and schedule |
+| `/feed.xml` | Valid RSS 2.0 feed of the latest published edition |
+| `/sitemap.xml` | Dynamically generated XML sitemap covering public pages, editions, and articles |
+| `/robots.txt` | Crawler directives allowing public pages/feeds and disallowing `/api/` endpoints |
 
 ---
 
@@ -43,7 +63,8 @@ An AI-powered news intelligence platform that collects AI coverage from verified
 
 ```mermaid
 flowchart LR
-    Cron["Vercel Cron (0 8 * * * UTC)"] --> Auth["GET /api/cron/daily (timingSafeEqual)"]
+    GHA["GitHub Actions (30 0,6,12,18 * * * UTC / 6h IST)"] --> Auth["GET /api/cron/daily (timingSafeEqual)"]
+    VC["Vercel Cron Fallback (30 0 * * * UTC / 06:00 IST)"] --> Auth
     Auth --> Fetch["RSS Fetcher (concurrency 5, timeout 8s, 1 retry)"]
     Fetch --> Norm["URL & Date Normalizer + AI Relevance Filter"]
     Norm --> Dedup["3-Tier Deduplicator & Event Clustering"]
@@ -54,16 +75,16 @@ flowchart LR
     Gate -- "Pass" --> Publish["Immutable Snapshot -> Articles -> Monthly Index -> latest.json"]
     Gate -- "Fail" --> Preserve["Retain Previous Valid latest.json"]
     Publish --> Revalidate["revalidatePath + revalidateTag"]
-    Revalidate --> UI["Next.js Pages (/, /article/[slug], /archive)"]
+    Revalidate --> Out["UI (/, /edition/[date], /archive, /article/[slug], /about, /methodology), /feed.xml & /sitemap.xml"]
 ```
 
 ---
 
 ## Data Processing Workflow
 
-1. **Ingest (`lib/news/fetcher.ts`, `parser.ts`, `normalizer.ts`):** Fetches enabled RSS sources from `lib/news/sources.ts` with bounded concurrency, timeouts, retries, safe HTML/entity stripping, strict `isoDate`/`pubDate` parsing (never fabricating `Date.now()`), and `http:`/`https:` URL canonicalization.
+1. **Ingest (`lib/news/fetcher.ts`, `parser.ts`, `normalizer.ts`):** Fetches enabled RSS sources from `lib/news/sources.ts` with bounded concurrency (`5`), `8s` per-feed timeouts, `1` retry, safe HTML/entity stripping, strict `isoDate`/`pubDate` parsing (never fabricating `Date.now()`), and `http:`/`https:` URL canonicalization.
 2. **Deduplicate (`lib/news/deduplicator.ts`):** Groups duplicate URLs and same-event headlines while preserving distinct follow-up updates (>18h later with update markers) and attaching `relatedSources`.
-3. **Quiet-Day Fallback (`lib/news/pipeline.ts`):** If fewer than 5 deduplicated items or 3 publishers exist in the 36h window, automatically widens the window to 72h.
+3. **Recency Window Fallback (`lib/news/pipeline.ts`):** Evaluates the tightest recency window (`36h` -> `72h` -> `168h`) that satisfies the minimum publication gate (`>= 5` deduplicated items from `>= 3` unique publishers).
 4. **Pre-Rank & Enrich (`lib/news/ranker.ts`, `summarizer.ts`):** Pre-ranks the top 20 candidates deterministically before running bounded AI analysis so serverless runtime and token usage remain predictable.
 5. **Atomic Publish (`lib/storage/editions.ts`):** Writes immutable `news/editions/{date}/{runId}.json`, writes `news/articles/{slug}.json`, updates `news/index/{yyyy-mm}.json` and `news/index/manifest.json` using `ifMatch` optimistic concurrency, and promotes `news/latest.json` **last**.
 
@@ -77,7 +98,7 @@ Each story is scored `0–100` using configurable weights (`DEFAULT_RANKING_WEIG
 |---|---:|---|
 | Industry Impact | 30% | Launches, funding/acquisitions, policy/regulation, concrete scale figures, cluster corroboration, blended 50/50 with clamped AI score |
 | Technical Significance | 25% | Open-source/weights, benchmarks, research papers, reasoning/safety/architecture, blended 50/50 with clamped AI score |
-| Source Credibility | 20% | Publisher credibility baseline (`78–92`) + multi-source corroboration boost (up to `+8`) |
+| Source Credibility | 20% | Publisher credibility baseline (`78–94`) + multi-source corroboration boost (up to `+8`) |
 | Recency | 15% | Continuous exponential decay (`100 * exp(-ageHours / 24)`) |
 | Broader Interest | 10% | Developer/consumer/workforce relevance + cluster coverage, blended 50/50 with clamped AI score |
 
@@ -89,7 +110,15 @@ Publisher caps (`maxPerPublisher = 3`) and category caps (`maxPerCategory = 4`) 
 
 - **Structured Output:** Uses AI SDK 6 `generateText` with `Output.object({ schema: aiAnalysisOutputSchema })` validated at runtime via Zod.
 - **Content-Hash Caching:** Caches validated responses under `news/ai-cache/{sha256(model, promptVersion, canonicalUrl, headline, snippet)}.json`. Fallback outputs are never cached.
-- **Honest Extractive Fallback:** When no AI key is configured or a provider times out/errors, `buildExtractiveAnalysis` extracts grounded sentences from the RSS snippet, marks `generation: "extractive"`, and omits `whyItMatters` rather than emitting fabricated or canned commentary.
+- **Honest Extractive Fallback:** When no AI key is configured or a provider times out/errors, `buildExtractiveAnalysis` extracts grounded sentences from the RSS snippet, marks `generation: "extractive"`, and omits `whyItMatters` and `keyTakeaways` rather than emitting fabricated or canned commentary.
+
+---
+
+## Honest Limitations
+
+- **RSS Metadata Grounding Only:** Summaries and takeaways are generated strictly from verified RSS feed metadata (headline, publisher, timestamp, and RSS snippet). The pipeline does **not** scrape full third-party article webpages or bypass paywalls.
+- **Extractive Fallback Under Missing Keys or Quota Limits:** If `GOOGLE_GENERATIVE_AI_API_KEY` / `OPENAI_API_KEY` is unset, rate-limited, or exceeds the 25s batch budget, affected items automatically degrade to deterministic extractive snippets (`Extract` badge) with no AI commentary.
+- **Variable Story Count (Up to 10):** Editions target up to 10 stories (`maxItems = 10`), but may publish fewer (minimum 5 from at least 3 publishers) depending on source yield, feed availability, and diversity caps (`maxPerPublisher = 3`, `maxPerCategory = 4`). If the publication gate fails, the previous valid `news/latest.json` is preserved.
 
 ---
 
@@ -101,16 +130,22 @@ Publisher caps (`maxPerPublisher = 3`) and category caps (`maxPerCategory = 4`) 
 - **HTTP Security Headers:** `next.config.ts` sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, and `Permissions-Policy`, with `poweredByHeader: false`.
 - **Operational Data Isolation:** `toPublicEdition()` strips `sourceStatistics` and `generationMetadata` before passing edition data to public pages or `/api/editions`.
 
+See [SECURITY.md](SECURITY.md) for the threat model and vulnerability reporting instructions.
+
 ---
 
-## Technical Challenges and Engineering Decisions
+## Environment Variables
 
-1. **Duplicate News vs. Follow-Up Updates:** Naive Jaccard similarity drops short tokens (`AI`, `o1`, `o3`, `R1`) and either merges distinct stories sharing `"OpenAI"` or silences genuine follow-up developments. Our 3-tier deduplicator preserves critical short AI tokens, applies conservative containment/Jaccard thresholds with key-entity checks, and explicitly keeps follow-up updates published >18h later. Evaluated on a hand-labeled 6-story benchmark in `tests/unit/deduplicator.test.ts` (100% precision & recall on the test fixture).
-2. **Inaccurate AI Summaries & Prompt Injection:** RSS feeds only provide abstracts, and hostile feed text can instruct an LLM to inflate rankings or invent claims. We enforce strict grounding instructions, Zod schema constraints, plain-text rendering, clamped 50/50 score blending, and transparent `AI summary` vs `Extract` provenance badges.
-3. **Feed Failures & Serverless Timeouts:** Running LLM calls across 50+ raw RSS items risks exceeding Vercel's 60s function limit. We enforce bounded feed concurrency (5), 8s per-feed timeouts with 1 retry, a 18s ingestion budget, deterministic pre-ranking to top 20 candidates, and a 25s global AI deadline so partial outages degrade gracefully.
-4. **Ranking Bias:** Raw additive keyword points previously allowed `"flaw"` to match `"law"` and years like `2026` to earn number bonuses. Replacing substring checks with word-boundary regexes, continuous recency decay, 0–100 normalization, and publisher/category diversity caps keeps rankings deterministic and balanced.
-5. **Storage Reliability (Vercel Blob without Postgres):** Rather than introducing Postgres prematurely, `lib/storage/editions.ts` writes immutable snapshots (`editions/{date}/{runId}.json`) and per-article blobs (`articles/{slug}.json`), updates monthly archive indexes using `ifMatch` conditional writes, and writes `latest.json` **last** only after passing the publication gate (`>= 5` articles from `>= 3` publishers). A `LocalFileStorageAdapter` implements the exact same contract for zero-setup local dev and CI.
-6. **API Security & Secret Hygiene:** Server-only credentials (`CRON_SECRET`, `BLOB_READ_WRITE_TOKEN`, AI API keys) are never exposed to `NEXT_PUBLIC_*` variables, and `/api/health` exposes only sanitized operational state (`status`, `editionDate`, `ageHours`, `storageMode`, `cloudStorageConfigured`).
+| Variable | Required | Default / Behavior | Purpose |
+|---|---|---|---|
+| `CRON_SECRET` | Yes (prod) | — | Bearer secret protecting `GET /api/cron/daily` (used by GitHub Actions & Vercel Cron) |
+| `BLOB_READ_WRITE_TOKEN` / `BLOB_STORE_ID` | Yes (prod) | Local `.local-storage/` when unset | Enables Vercel Blob production storage (OIDC `BLOB_STORE_ID` or explicit token) |
+| `AI_PROVIDER` | No | Auto-detected from configured key (`google` or `openai`) | Selects the server-side AI SDK provider |
+| `AI_MODEL` | No | `gemini-3.5-flash-lite` *(Google)* / `gpt-4o-mini` *(OpenAI)* | Overrides the model identifier passed to the configured provider |
+| `GOOGLE_GENERATIVE_AI_API_KEY` | No | Extractive fallback if omitted | Server-side API key for `@ai-sdk/google` |
+| `OPENAI_API_KEY` | No | Extractive fallback if omitted | Server-side API key for `@ai-sdk/openai` |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | Request origin / `localhost:3000` | Canonical base URL for metadata, `/sitemap.xml`, `/robots.txt`, and `/feed.xml` |
+| `GOOGLE_SITE_VERIFICATION` | No | Omitted when unset | Adds `google-site-verification` meta tag in `app/layout.tsx` |
 
 ---
 
@@ -140,22 +175,21 @@ npm run test:e2e   # Playwright end-to-end tests (run after build)
 
 ---
 
-## Autonomous Cloud Deployment (Vercel — Zero Laptop Dependency)
+## Autonomous Cloud Deployment (Hybrid GitHub Actions + Vercel)
 
 1. Push this repository to GitHub (`Chrome69-pdf/daily-ai-top-10`).
-2. Import the project in **Vercel** and attach a **Vercel Blob** store (`BLOB_READ_WRITE_TOKEN` is provisioned automatically).
-3. Add **Environment Variables** in Vercel Project Settings:
-   - `CRON_SECRET`: strong random secret (Vercel automatically sends `Authorization: Bearer <CRON_SECRET>` to scheduled crons)
-   - `AI_PROVIDER`: `google` or `openai` (optional; if omitted, uses deterministic extractive summaries)
-   - `GOOGLE_GENERATIVE_AI_API_KEY` or `OPENAI_API_KEY` (optional, matching `AI_PROVIDER`)
-   - `NEXT_PUBLIC_SITE_URL`: your production `https://...` URL
-4. Deploy. Vercel Cron (`vercel.json`: `0 8 * * *`) triggers `/api/cron/daily` every day at `08:00 UTC` automatically in the cloud.
-5. Verify health anytime via `GET https://<your-domain>/api/health` (`cloudStorageConfigured: true`).
+2. Import the project in **Vercel** and attach a **Vercel Blob** store (`BLOB_READ_WRITE_TOKEN` or `BLOB_STORE_ID` is provisioned automatically).
+3. Configure **Environment Variables** in Vercel Project Settings (`CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, and optional AI / verification keys).
+4. Configure **GitHub Repository Secrets & Variables** for `.github/workflows/refresh-edition.yml`:
+   - Secret `CRON_SECRET`: matching the Vercel `CRON_SECRET` value
+   - Variable `PRODUCTION_URL` *(optional)*: overrides the default `https://daily-ai-top-10-uagy.vercel.app` target
+5. Deploy. **GitHub Actions** refreshes editions every 6 hours (`30 0,6,12,18 * * *` UTC = `12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST`), and **Vercel Hobby Cron** (`vercel.json`: `30 0 * * *` UTC = `06:00 IST`) serves as a daily fallback trigger.
+6. Verify health anytime via `GET https://<your-domain>/api/health` (`cloudStorageConfigured: true`).
 
 ---
 
-## Future Improvements
+## Contributing & License
 
-- Optional PostgreSQL + pgvector persistence if cross-month full-text semantic search outgrows monthly JSON indexes.
-- Configurable feed management UI backed by authenticated admin storage.
-- Expanded hand-labeled evaluation corpus for ongoing deduplication and ranking calibration.
+Contributions are welcome! Please read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request and [SECURITY.md](SECURITY.md) for responsible disclosure.
+
+This project's source code and documentation are released under the [MIT License](LICENSE). Third-party news headlines, publisher names, and excerpts remain the property of their respective publishers.

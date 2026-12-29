@@ -12,10 +12,19 @@ export function Footer() {
             removes duplicate coverage, grounds summaries in source metadata, and
             explains every ranking score.
           </p>
-          <div className="mt-4 flex flex-wrap gap-4 text-xs font-medium text-[var(--accent)]">
+          <div className="mt-4 flex flex-wrap gap-x-4 gap-y-2 text-xs font-medium text-[var(--accent-strong)]">
             <Link href="/archive" className="hover:underline">
               Edition Archive
             </Link>
+            <Link href="/about" className="hover:underline">
+              About
+            </Link>
+            <Link href="/methodology" className="hover:underline">
+              Methodology
+            </Link>
+            <a href="/feed.xml" className="hover:underline">
+              RSS Feed
+            </a>
             <a
               href="https://github.com/Chrome69-pdf/daily-ai-top-10"
               target="_blank"
@@ -44,8 +53,9 @@ export function Footer() {
           </p>
           <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">
             Original headlines, reporting, and copyrights remain the property of
-            their respective publishers. Summaries are synthesized strictly from
-            publicly available RSS metadata.
+            their respective publishers. Summaries use grounded AI synthesis when an
+            AI provider key is configured, or concise source-attributed RSS extracts
+            otherwise.
           </p>
         </div>
       </div>

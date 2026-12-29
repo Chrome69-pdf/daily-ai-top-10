@@ -28,11 +28,16 @@ export async function generateMetadata({ params }: ArticlePageProps): Promise<Me
   return {
     title: article.headline,
     description: article.summary,
+    robots:
+      article.generation !== "ai"
+        ? { index: false, follow: true }
+        : { index: true, follow: true },
     alternates: {
       canonical: `/article/${article.slug}`,
     },
     openGraph: {
       type: "article",
+      siteName: "Daily AI Top 10",
       title: article.headline,
       description: article.summary,
       publishedTime: article.publishedAt,

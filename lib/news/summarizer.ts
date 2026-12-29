@@ -36,11 +36,83 @@ export type AnalyzedCandidate = DeduplicatedCandidate & {
   };
 };
 
+const MAX_EXTRACTIVE_SENTENCE_CHARS = 240;
+const MAX_EXTRACTIVE_TRUNCATE_CHARS = 220;
+
+const GENERIC_PUBLISHER_WORDS = new Set([
+  "ai",
+  "news",
+  "blog",
+  "tech",
+  "research",
+  "daily",
+  "times",
+  "post",
+  "press",
+]);
+
 function splitCompleteSentences(text: string): string[] {
-  return text
+  const rawParts = text
     .split(/(?<=[.!?])\s+(?=[A-Z0-9"'\u201C])/)
     .map((s) => s.trim())
-    .filter((s) => s.length >= 20 && /[.!?]$/.test(s));
+    .filter(Boolean);
+
+  const sentences: string[] = [];
+  for (const part of rawParts) {
+    const prev = sentences[sentences.length - 1];
+    if (
+      prev &&
+      prev.length < 15 &&
+      /\b(?:[A-Z]\.){1,3}$|\b(?:Dr|Mr|Ms|Prof|Inc|Ltd|vs|e\.g|i\.e)\.$/i.test(prev)
+    ) {
+      sentences[sentences.length - 1] = `${prev} ${part}`;
+    } else {
+      sentences.push(part);
+    }
+  }
+
+  return sentences.filter((s) => s.length >= 12 && /[.!?]$/.test(s));
+}
+
+function needsPublisherAttribution(text: string, publisher: string): boolean {
+  const trimmedPublisher = publisher.trim();
+  if (!trimmedPublisher) return false;
+
+  const lowerText = text.toLowerCase();
+  const lowerPub = trimmedPublisher.toLowerCase();
+  if (lowerText.includes(lowerPub)) {
+    return false;
+  }
+
+  const coreBrand = lowerPub
+    .replace(/^the\s+/i, "")
+    .replace(/\s+(?:news|ai|blog|research|magazine)$/i, "")
+    .trim();
+
+  if (coreBrand.length >= 4 && !GENERIC_PUBLISHER_WORDS.has(coreBrand)) {
+    const escaped = coreBrand.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`\\b${escaped}\\b`, "i").test(text)) {
+      return false;
+    }
+  }
+
+  return true;
+}
+
+function truncateAtWordBoundary(text: string, maxLength = MAX_EXTRACTIVE_TRUNCATE_CHARS): string {
+  const normalized = text.replace(/\s+/g, " ").trim();
+  if (!normalized) return "";
+
+  if (normalized.length <= maxLength) {
+    const trimmed = normalized.replace(/[,;:\-–—\s]+$/, "");
+    return /[.!?]$/.test(trimmed) ? trimmed : `${trimmed}...`;
+  }
+
+  const slice = normalized.slice(0, maxLength + 1);
+  const lastSpace = slice.lastIndexOf(" ");
+  const cut = lastSpace > 0 ? slice.slice(0, lastSpace) : normalized.slice(0, maxLength);
+  const cleaned = cut.replace(/[,;:\-–—.\s]+$/, "");
+  return `${cleaned}...`;
 }
 
 function clampScore(value: number): number {
@@ -64,15 +136,39 @@ function sanitizeTags(tags: string[], fallbackCategory: ArticleCategory): string
  */
 export function buildExtractiveAnalysis(candidate: DeduplicatedCandidate): AnalyzedCandidate {
   const { category, tags } = classifyHeuristic(candidate);
-  const sentences = splitCompleteSentences(candidate.snippet);
+  const cleanSnippet = candidate.snippet.replace(/\s+/g, " ").trim();
 
   let summary: string;
-  if (sentences.length > 0) {
-    summary = sentences.slice(0, 2).join(" ").slice(0, 480).trim();
-  } else if (candidate.snippet.length >= 30) {
-    summary = candidate.snippet.slice(0, 480).trim();
+  if (cleanSnippet.length >= 30) {
+    const prefix = needsPublisherAttribution(cleanSnippet, candidate.publisher)
+      ? `${candidate.publisher}: `
+      : "";
+    const sentences = splitCompleteSentences(cleanSnippet);
+
+    let selected = "";
+    for (const sentence of sentences) {
+      const candidateBody = selected ? `${selected} ${sentence}` : sentence;
+      if ((prefix + candidateBody).length <= MAX_EXTRACTIVE_SENTENCE_CHARS) {
+        selected = candidateBody;
+      } else {
+        break;
+      }
+    }
+
+    if (selected) {
+      summary = `${prefix}${selected}`;
+    } else {
+      summary = truncateAtWordBoundary(`${prefix}${cleanSnippet}`, MAX_EXTRACTIVE_TRUNCATE_CHARS);
+    }
   } else {
-    summary = `${candidate.publisher} published "${candidate.headline}" (RSS feed provided headline metadata only).`;
+    const suffix = " (RSS feed provided headline metadata only).";
+    const lead = `${candidate.publisher} published "`;
+    const availableForHeadline = MAX_EXTRACTIVE_SENTENCE_CHARS - lead.length - 1 - suffix.length;
+    const headlineText =
+      candidate.headline.length <= availableForHeadline
+        ? candidate.headline
+        : truncateAtWordBoundary(candidate.headline, Math.max(40, availableForHeadline));
+    summary = `${lead}${headlineText}"${suffix}`;
   }
 
   return {

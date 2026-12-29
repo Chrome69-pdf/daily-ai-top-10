@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 import {
   isEditionStale,
@@ -12,6 +13,17 @@ import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 
 export const revalidate = 1800;
+
+export const metadata: Metadata = {
+  title: {
+    absolute: "Daily AI Top 10 — Curated AI News Intelligence Briefing",
+  },
+  description:
+    "An AI-powered news intelligence platform curating, deduplicating, summarizing, and transparently ranking the 10 most important AI stories every day.",
+  alternates: {
+    canonical: "/",
+  },
+};
 
 export default async function HomePage() {
   const [edition, recentEditions] = await Promise.all([

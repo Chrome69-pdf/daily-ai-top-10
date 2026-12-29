@@ -70,16 +70,24 @@ export function PreviousEditions({
               </h3>
             </div>
 
-            <div className="mt-3 flex items-center justify-between border-t border-[var(--border)] pt-2.5 text-xs">
-              <span className="truncate text-[var(--fg-muted)]">
+            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-xs">
+              <span className="min-w-0 truncate text-[var(--fg-muted)]">
                 {edition.featuredPublisher}
               </span>
-              <Link
-                href={`/archive?date=${encodeURIComponent(edition.date)}`}
-                className="shrink-0 font-medium text-[var(--accent-strong)] hover:underline"
-              >
-                Browse
-              </Link>
+              <div className="flex shrink-0 items-center gap-2.5">
+                <Link
+                  href={`/edition/${encodeURIComponent(edition.date)}`}
+                  className="font-medium text-[var(--accent-strong)] hover:underline"
+                >
+                  Open edition
+                </Link>
+                <Link
+                  href={`/archive?date=${encodeURIComponent(edition.date)}`}
+                  className="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline"
+                >
+                  Browse
+                </Link>
+              </div>
             </div>
           </article>
         ))}

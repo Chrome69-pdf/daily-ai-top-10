@@ -48,8 +48,7 @@ export default function OpenGraphImage() {
               maxWidth: "900px",
             }}
           >
-            Deduplicated, grounded, and transparently ranked artificial intelligence
-            developments — published daily at 08:00 UTC.
+            Refreshed every 6 hours IST (12 · 6 · 12 · 6) · Explainable AI Rankings
           </div>
         </div>
 

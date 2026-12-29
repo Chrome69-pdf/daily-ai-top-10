@@ -78,6 +78,7 @@ function buildSampleArticles(): Article[] {
     const id = `e2e00000000${rank}`.slice(-12);
     const slug = `e2e-story-${rank}-${id.slice(0, 8)}`;
     const score = 95 - idx * 3;
+    const isExtractive = rank === 10;
     return {
       id,
       slug,
@@ -87,11 +88,15 @@ function buildSampleArticles(): Article[] {
       publisher: spec.publisher,
       publishedAt: "2026-12-27T07:00:00.000Z",
       summary: `${spec.headline} — structured briefing summary for automated E2E verification.`,
-      whyItMatters: "Demonstrates measurable progress across production AI systems.",
-      keyTakeaways: [
-        "Verified deterministic takeaway one.",
-        "Verified deterministic takeaway two.",
-      ],
+      whyItMatters: isExtractive
+        ? undefined
+        : "Demonstrates measurable progress across production AI systems.",
+      keyTakeaways: isExtractive
+        ? []
+        : [
+            "Verified deterministic takeaway one.",
+            "Verified deterministic takeaway two.",
+          ],
       category: spec.category,
       tags: spec.tags,
       score,
@@ -114,7 +119,7 @@ function buildSampleArticles(): Article[] {
         explanation: `Scored ${score}/100 across weighted impact and credibility signals.`,
       },
       rankingExplanation: `Scored ${score}/100 across weighted impact and credibility signals.`,
-      generation: "ai",
+      generation: isExtractive ? "extractive" : "ai",
       clusterSize: rank === 1 ? 3 : 1,
       relatedSources:
         rank === 1
@@ -290,5 +295,92 @@ test.describe("Daily AI Top 10 E2E", () => {
     await expect(page.locator("#mobile-primary-menu")).toBeVisible();
     await page.locator("#mobile-primary-menu").getByRole("link", { name: "Archive" }).click();
     await expect(page).toHaveURL(/\/archive/);
+  });
+
+  test("serves SEO pages, RSS feed, sitemap, robots, robots meta, and true HTTP 404s", async ({
+    page,
+    request,
+  }) => {
+    // 1. Unknown article & edition routes must return true HTTP 404
+    const missingArticleRes = await request.get("/article/does-not-exist-slug-999");
+    expect(missingArticleRes.status()).toBe(404);
+
+    const missingEditionRes = await request.get("/edition/1999-01-01");
+    expect(missingEditionRes.status()).toBe(404);
+
+    // 2. RSS feed validation
+    const feedRes = await request.get("/feed.xml");
+    expect(feedRes.status()).toBe(200);
+    expect(feedRes.headers()["content-type"]).toContain("application/rss+xml");
+    const feedXml = await feedRes.text();
+    expect(feedXml).toContain('<rss version="2.0"');
+    expect(feedXml).toContain("<channel>");
+    expect(feedXml).toContain("e2e-story-1-");
+    expect(feedXml).toContain('<guid isPermaLink="true">');
+
+    const articles = buildSampleArticles();
+    const aiSlug = articles[0].slug;
+    const extractiveSlug = articles[9].slug;
+
+    // 3. Sitemap includes public routes & AI articles, excludes extractive articles
+    const sitemapRes = await request.get("/sitemap.xml");
+    expect(sitemapRes.status()).toBe(200);
+    const sitemapXml = await sitemapRes.text();
+    expect(sitemapXml).toContain("/about</loc>");
+    expect(sitemapXml).toContain("/methodology</loc>");
+    expect(sitemapXml).toContain("/edition/2026-12-27</loc>");
+    expect(sitemapXml).toContain(`/article/${aiSlug}</loc>`);
+    expect(sitemapXml).not.toContain(extractiveSlug);
+
+    // 4. Robots.txt directives
+    const robotsRes = await request.get("/robots.txt");
+    expect(robotsRes.status()).toBe(200);
+    const robotsTxt = await robotsRes.text();
+    expect(robotsTxt).toContain("Disallow: /api/");
+    expect(robotsTxt).toContain("Allow: /feed.xml");
+    expect(robotsTxt).toContain("Sitemap:");
+
+    // 5. Article robots meta & JSON-LD semantics (AI indexable vs extractive noindex)
+    await page.goto(`/article/${aiSlug}`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index,\s*follow/);
+    const jsonLdText = await page.locator('script[type="application/ld+json"]').textContent();
+    expect(jsonLdText).toContain('"WebPage"');
+    expect(jsonLdText).toContain('"isBasedOn"');
+    expect(jsonLdText).not.toContain('"NewsArticle"');
+
+    await page.goto(`/article/${extractiveSlug}`);
+    await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
+      "content",
+      /noindex,\s*follow/
+    );
+
+    // 6. About, Methodology, and Edition permalink pages render cleanly
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.emulateMedia({ colorScheme: "dark" });
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
+
+    await page.goto("/about");
+    await expect(page.getByRole("heading", { name: /About Daily AI Top 10/i })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/about$/);
+
+    await page.goto("/methodology");
+    await expect(
+      page.getByRole("heading", { name: /Ranking & Curation Methodology/i })
+    ).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", /\/methodology$/);
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/methodology-desktop.png" });
+    }
+
+    await page.goto("/edition/2026-12-27");
+    await expect(page.getByRole("heading", { name: /Today's AI Briefing/i })).toBeVisible();
+    await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
+      "href",
+      /\/edition\/2026-12-27$/
+    );
+    if (process.env.CAPTURE_SCREENSHOTS === "1") {
+      await page.screenshot({ path: "docs/screenshots/edition-desktop.png" });
+    }
   });
 });
