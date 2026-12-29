@@ -4,6 +4,11 @@ import { getDefaultStorageAdapter, hasRemoteBlobConfig } from "@/lib/storage/ind
 
 export const dynamic = "force-dynamic";
 
+const HEALTH_HEADERS = {
+  "Cache-Control": "no-store",
+  "X-Content-Type-Options": "nosniff",
+} as const;
+
 export async function GET() {
   try {
     const storage = getDefaultStorageAdapter();
@@ -21,7 +26,7 @@ export async function GET() {
           storageMode: storage.kind,
           cloudStorageConfigured,
         },
-        { status: 200 }
+        { status: 200, headers: HEALTH_HEADERS }
       );
     }
 
@@ -43,12 +48,12 @@ export async function GET() {
         storageMode: storage.kind,
         cloudStorageConfigured,
       },
-      { status: 200 }
+      { status: 200, headers: HEALTH_HEADERS }
     );
   } catch {
     return NextResponse.json(
       { status: "error", error: "Health check unavailable" },
-      { status: 503 }
+      { status: 503, headers: HEALTH_HEADERS }
     );
   }
 }

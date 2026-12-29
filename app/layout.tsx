@@ -49,6 +49,9 @@ export const metadata: Metadata = {
       "application/rss+xml": [
         { url: "/feed.xml", title: "Daily AI Top 10 RSS Feed" },
       ],
+      "application/feed+json": [
+        { url: "/feed.json", title: "Daily AI Top 10 JSON Feed" },
+      ],
     },
   },
   verification: process.env.GOOGLE_SITE_VERIFICATION

@@ -7,6 +7,7 @@ import { buildArticleJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils
 import { extractSafeHref } from "@/lib/utils/url";
 import { SourceBadge } from "@/components/SourceBadge";
 import { RankingBreakdownPanel } from "@/components/RankingBreakdownPanel";
+import { ShareBar } from "@/components/ShareBar";
 import { formatIstTimestamp } from "@/components/EditionDate";
 
 export const revalidate = 1800;
@@ -179,6 +180,12 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           breakdown={article.rankingBreakdown}
           relatedSources={article.relatedSources}
           defaultOpen
+        />
+
+        <ShareBar
+          path={`/article/${article.slug}`}
+          title={article.headline}
+          publisher={article.publisher}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-5">

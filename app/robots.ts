@@ -14,6 +14,8 @@ export default function robots(): MetadataRoute.Robots {
           "/about",
           "/methodology",
           "/feed.xml",
+          "/feed.json",
+          "/manifest.webmanifest",
           "/article/",
         ],
         disallow: ["/api/"],

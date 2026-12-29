@@ -1,6 +1,6 @@
 # Daily AI Top 10
 
-An open-source AI news intelligence platform that collects AI coverage from verified RSS feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud every 6 hours IST.
+An open-source AI news intelligence platform that collects AI coverage from 14 verified RSS/Atom feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud every 6 hours IST.
 
 - **Live Demo:** [https://daily-ai-top-10-uagy.vercel.app/](https://daily-ai-top-10-uagy.vercel.app/)
 - **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
@@ -28,7 +28,7 @@ An open-source AI news intelligence platform that collects AI coverage from veri
 - **3-Tier Intelligent Deduplication:** Canonicalizes tracking URLs, compares normalized headlines (preserving short AI tokens like `AI`, `o1`, `o3`, `R1`), and clusters multi-source coverage (`"Covered by N sources"`).
 - **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 6 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
 - **Explainable Ranking Engine:** Transparent 0–100 scoring across 5 weighted dimensions (`30%` Industry Impact, `25%` Technical Significance, `20%` Source Credibility, `15%` Recency, `10%` Broader Interest) with publisher/category diversity caps and per-story *"Why ranked #X"* breakdowns.
-- **Public Editions, Archive & Syndication:** Browse today's briefing, inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`).
+- **Public Editions, Archive & Syndication:** Browse today's briefing, inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`) and JSON Feed 1.1 (`/feed.json`).
 - **Security Hardened:** Strict `http:`/`https:` URL validation at both ingestion and render boundaries, constant-time `CRON_SECRET` verification, CSP & security headers, and strict separation of operational metadata from public payloads.
 
 ---
@@ -44,8 +44,33 @@ An open-source AI news intelligence platform that collects AI coverage from veri
 | `/about` | Project overview, non-commercial principles, verified RSS source list, and GitHub feedback links |
 | `/methodology` | Full explanation of 3-tier deduplication, 5-weight scoring, diversity caps, AI grounding, and schedule |
 | `/feed.xml` | Valid RSS 2.0 feed of the latest published edition |
+| `/feed.json` | Valid JSON Feed 1.1 (`application/feed+json`) of the latest published edition |
+| `/manifest.webmanifest` | Web App Manifest for installable PWA metadata |
 | `/sitemap.xml` | Dynamically generated XML sitemap covering public pages, editions, and articles |
 | `/robots.txt` | Crawler directives allowing public pages/feeds and disallowing `/api/` endpoints |
+
+---
+
+## Verified Feed Sources (14)
+
+Configured in `lib/news/sources.ts` (`DEFAULT_FEED_SOURCES`):
+
+| Source | Category | Priority | Credibility | Feed URL |
+|---|---|---:|---:|---|
+| OpenAI News | Models | 3 | 92 | `https://openai.com/news/rss.xml` |
+| Google AI Blog | Research | 3 | 92 | `https://blog.google/technology/ai/rss/` |
+| Google DeepMind Blog | Research | 3 | 94 | `https://deepmind.google/blog/rss.xml` |
+| Hugging Face Blog | Models | 3 | 90 | `https://huggingface.co/blog/feed.xml` |
+| NVIDIA Technical Blog | Tools | 3 | 90 | `https://developer.nvidia.com/blog/feed/` |
+| PyTorch Blog | Tools | 3 | 90 | `https://pytorch.org/blog/feed/` |
+| MIT Technology Review | Research | 2 | 88 | `https://www.technologyreview.com/topic/artificial-intelligence/feed` |
+| Ars Technica AI | Industry | 2 | 84 | `https://arstechnica.com/ai/feed/` |
+| AWS Machine Learning Blog | Tools | 2 | 86 | `https://aws.amazon.com/blogs/machine-learning/feed/` |
+| Cloudflare AI Blog | Industry | 2 | 86 | `https://blog.cloudflare.com/tag/ai/rss/` |
+| Simon Willison's Weblog | Tools | 2 | 86 | `https://simonwillison.net/atom/everything/` |
+| TechCrunch AI | Startups | 2 | 80 | `https://techcrunch.com/category/artificial-intelligence/feed/` |
+| Latent Space | Industry | 2 | 80 | `https://latent.space/feed` |
+| The Verge AI | Industry | 2 | 78 | `https://www.theverge.com/rss/ai-artificial-intelligence/index.xml` |
 
 ---
 
@@ -75,7 +100,7 @@ flowchart LR
     Gate -- "Pass" --> Publish["Immutable Snapshot -> Articles -> Monthly Index -> latest.json"]
     Gate -- "Fail" --> Preserve["Retain Previous Valid latest.json"]
     Publish --> Revalidate["revalidatePath + revalidateTag"]
-    Revalidate --> Out["UI (/, /edition/[date], /archive, /article/[slug], /about, /methodology), /feed.xml & /sitemap.xml"]
+    Revalidate --> Out["UI (/, /edition/[date], /archive, /article/[slug], /about, /methodology), /feed.xml, /feed.json & /sitemap.xml"]
 ```
 
 ---
@@ -144,7 +169,7 @@ See [SECURITY.md](SECURITY.md) for the threat model and vulnerability reporting 
 | `AI_MODEL` | No | `gemini-3.5-flash-lite` *(Google)* / `gpt-4o-mini` *(OpenAI)* | Overrides the model identifier passed to the configured provider |
 | `GOOGLE_GENERATIVE_AI_API_KEY` | No | Extractive fallback if omitted | Server-side API key for `@ai-sdk/google` |
 | `OPENAI_API_KEY` | No | Extractive fallback if omitted | Server-side API key for `@ai-sdk/openai` |
-| `NEXT_PUBLIC_SITE_URL` | Recommended | Request origin / `localhost:3000` | Canonical base URL for metadata, `/sitemap.xml`, `/robots.txt`, and `/feed.xml` |
+| `NEXT_PUBLIC_SITE_URL` | Recommended | Request origin / `localhost:3000` | Canonical base URL for metadata, `/sitemap.xml`, `/robots.txt`, `/feed.xml`, and `/feed.json` |
 | `GOOGLE_SITE_VERIFICATION` | No | Omitted when unset | Adds `google-site-verification` meta tag in `app/layout.tsx` |
 
 ---

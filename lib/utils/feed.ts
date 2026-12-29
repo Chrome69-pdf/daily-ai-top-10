@@ -1,3 +1,4 @@
+import { extractSafeHref } from "@/lib/utils/url";
 import type { PublicEdition } from "@/types/edition";
 
 const CHANNEL_TITLE = "Daily AI Top 10";
@@ -28,6 +29,13 @@ export function toRfc2822(isoDate?: string, fallbackDate: Date = new Date()): st
     }
   }
   return fallbackDate.toUTCString();
+}
+
+function toIsoStringSafe(isoDate?: string): string | undefined {
+  if (!isoDate) return undefined;
+  const parsedMs = Date.parse(isoDate);
+  if (Number.isNaN(parsedMs)) return undefined;
+  return new Date(parsedMs).toISOString();
 }
 
 /**
@@ -76,4 +84,75 @@ export function buildRssXml(edition: PublicEdition | null, baseUrl: string): str
   ]
     .filter((line) => line.length > 0)
     .join("\n");
+}
+
+export type JsonFeedAuthor = {
+  name: string;
+};
+
+export type JsonFeedItem = {
+  id: string;
+  url: string;
+  external_url?: string;
+  title: string;
+  content_text: string;
+  summary: string;
+  date_published?: string;
+  authors: JsonFeedAuthor[];
+  tags: string[];
+};
+
+export type JsonFeedDocument = {
+  version: "https://jsonfeed.org/version/1.1";
+  title: string;
+  home_page_url: string;
+  feed_url: string;
+  description: string;
+  language: string;
+  items: JsonFeedItem[];
+};
+
+/**
+ * Builds a JSON Feed 1.1 document from a PublicEdition (or empty items list if null).
+ */
+export function buildJsonFeed(
+  edition: PublicEdition | null,
+  baseUrl: string
+): JsonFeedDocument {
+  const normalizedBase = baseUrl.replace(/\/+$/, "");
+
+  const items: JsonFeedItem[] = (edition?.articles ?? []).map((article) => {
+    const articleUrl = `${normalizedBase}/article/${article.slug}`;
+    const externalUrl = extractSafeHref(article.originalUrl) ?? undefined;
+    const contentParts = [
+      article.summary,
+      `Source: ${article.publisher}`,
+      article.whyItMatters ? `Why it matters: ${article.whyItMatters}` : null,
+    ].filter((part): part is string => Boolean(part));
+
+    const tags = Array.from(new Set([article.category, ...article.tags]));
+    const datePublished = toIsoStringSafe(article.publishedAt);
+
+    return {
+      id: articleUrl,
+      url: articleUrl,
+      ...(externalUrl ? { external_url: externalUrl } : {}),
+      title: article.headline,
+      content_text: contentParts.join(" — "),
+      summary: article.summary,
+      ...(datePublished ? { date_published: datePublished } : {}),
+      authors: [{ name: article.publisher }],
+      tags,
+    };
+  });
+
+  return {
+    version: "https://jsonfeed.org/version/1.1",
+    title: CHANNEL_TITLE,
+    home_page_url: `${normalizedBase}/`,
+    feed_url: `${normalizedBase}/feed.json`,
+    description: CHANNEL_DESCRIPTION,
+    language: "en-US",
+    items,
+  };
 }

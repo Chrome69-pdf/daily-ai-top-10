@@ -297,18 +297,21 @@ test.describe("Daily AI Top 10 E2E", () => {
     await expect(page).toHaveURL(/\/archive/);
   });
 
-  test("serves SEO pages, RSS feed, sitemap, robots, robots meta, and true HTTP 404s", async ({
+  test("serves SEO pages, RSS/JSON feeds, manifest, security headers, ShareBar, and true HTTP 404s", async ({
     page,
     request,
   }) => {
-    // 1. Unknown article & edition routes must return true HTTP 404
+    // 1. Unknown article, edition, and top-level routes must return true HTTP 404
     const missingArticleRes = await request.get("/article/does-not-exist-slug-999");
     expect(missingArticleRes.status()).toBe(404);
 
     const missingEditionRes = await request.get("/edition/1999-01-01");
     expect(missingEditionRes.status()).toBe(404);
 
-    // 2. RSS feed validation
+    const missingTopLevelRes = await request.get("/nonexistent-route-999");
+    expect(missingTopLevelRes.status()).toBe(404);
+
+    // 2. RSS 2.0 & JSON Feed 1.1 & Web App Manifest validation
     const feedRes = await request.get("/feed.xml");
     expect(feedRes.status()).toBe(200);
     expect(feedRes.headers()["content-type"]).toContain("application/rss+xml");
@@ -317,6 +320,29 @@ test.describe("Daily AI Top 10 E2E", () => {
     expect(feedXml).toContain("<channel>");
     expect(feedXml).toContain("e2e-story-1-");
     expect(feedXml).toContain('<guid isPermaLink="true">');
+
+    const jsonFeedRes = await request.get("/feed.json");
+    expect(jsonFeedRes.status()).toBe(200);
+    expect(jsonFeedRes.headers()["content-type"]).toContain("application/feed+json");
+    const jsonFeed = (await jsonFeedRes.json()) as { version: string; items: unknown[] };
+    expect(jsonFeed.version).toBe("https://jsonfeed.org/version/1.1");
+    expect(jsonFeed.items.length).toBeGreaterThan(0);
+
+    const manifestRes = await request.get("/manifest.webmanifest");
+    expect(manifestRes.status()).toBe(200);
+    const manifest = (await manifestRes.json()) as { name: string; start_url: string };
+    expect(manifest.name).toBe("Daily AI Top 10");
+    expect(manifest.start_url).toBe("/");
+
+    // 2b. API security headers
+    const healthRes = await request.get("/api/health");
+    expect(healthRes.status()).toBe(200);
+    expect(healthRes.headers()["cache-control"]).toContain("no-store");
+    expect(healthRes.headers()["x-content-type-options"]).toBe("nosniff");
+
+    const editionsRes = await request.get("/api/editions");
+    expect(editionsRes.status()).toBe(200);
+    expect(editionsRes.headers()["x-content-type-options"]).toBe("nosniff");
 
     const articles = buildSampleArticles();
     const aiSlug = articles[0].slug;
@@ -338,23 +364,42 @@ test.describe("Daily AI Top 10 E2E", () => {
     const robotsTxt = await robotsRes.text();
     expect(robotsTxt).toContain("Disallow: /api/");
     expect(robotsTxt).toContain("Allow: /feed.xml");
+    expect(robotsTxt).toContain("Allow: /feed.json");
+    expect(robotsTxt).toContain("Allow: /manifest.webmanifest");
     expect(robotsTxt).toContain("Sitemap:");
 
-    // 5. Article robots meta & JSON-LD semantics (AI indexable vs extractive noindex)
+    // 5. Article robots meta, JSON-LD semantics & ShareBar (AI indexable vs extractive noindex)
     await page.goto(`/article/${aiSlug}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /index,\s*follow/);
     const jsonLdText = await page.locator('script[type="application/ld+json"]').textContent();
     expect(jsonLdText).toContain('"WebPage"');
     expect(jsonLdText).toContain('"isBasedOn"');
     expect(jsonLdText).not.toContain('"NewsArticle"');
+    const articleShareRegion = page.getByRole("region", { name: "Share and cite" });
+    await expect(articleShareRegion).toBeVisible();
+    await expect(articleShareRegion.getByRole("button", { name: "Copy link" })).toBeVisible();
+    await expect(articleShareRegion.getByRole("button", { name: "Copy Markdown" })).toBeVisible();
+    await expect(articleShareRegion.getByRole("link", { name: "Hacker News" })).toBeVisible();
 
     await page.goto(`/article/${extractiveSlug}`);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
       "content",
       /noindex,\s*follow/
     );
+    await expect(page.getByRole("region", { name: "Share and cite" })).toBeVisible();
 
-    // 6. About, Methodology, and Edition permalink pages render cleanly
+    // 6. Branded 404 UI check
+    await page.goto("/nonexistent-route-999");
+    const mainNotFound = page.locator("#main-content");
+    await expect(mainNotFound.getByText("404 · Page Not Found")).toBeVisible();
+    await expect(
+      mainNotFound.getByRole("link", { name: /Back to Today's Top 10/i })
+    ).toBeVisible();
+    await expect(mainNotFound.getByRole("link", { name: "Edition Archive" })).toBeVisible();
+    await expect(mainNotFound.getByRole("link", { name: "Methodology" })).toBeVisible();
+    await expect(mainNotFound.getByRole("link", { name: "About" })).toBeVisible();
+
+    // 7. About, Methodology, and Edition permalink pages render cleanly
     if (process.env.CAPTURE_SCREENSHOTS === "1") {
       await page.emulateMedia({ colorScheme: "dark" });
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -379,6 +424,7 @@ test.describe("Daily AI Top 10 E2E", () => {
       "href",
       /\/edition\/2026-12-27$/
     );
+    await expect(page.getByRole("region", { name: "Share and cite" })).toBeVisible();
     if (process.env.CAPTURE_SCREENSHOTS === "1") {
       await page.screenshot({ path: "docs/screenshots/edition-desktop.png" });
     }

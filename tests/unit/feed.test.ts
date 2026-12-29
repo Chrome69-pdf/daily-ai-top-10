@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { buildRssXml, escapeXml, toRfc2822 } from "@/lib/utils/feed";
+import { buildJsonFeed, buildRssXml, escapeXml, toRfc2822 } from "@/lib/utils/feed";
 import type { PublicEdition } from "@/types/edition";
 
 const { mockLoadLatestEdition } = vi.hoisted(() => ({
@@ -171,5 +171,73 @@ describe("GET /feed.xml route handler", () => {
     );
     expect(body).toContain("<rss version=\"2.0\"");
     expect(body).toContain("openai-launches-o4-reasoning-art1");
+  });
+});
+
+describe("JSON Feed 1.1 utility", () => {
+  it("builds valid JSON Feed 1.1 metadata and items from an edition", () => {
+    const feed = buildJsonFeed(SAMPLE_EDITION, "https://daily-ai.example.com/");
+
+    expect(feed.version).toBe("https://jsonfeed.org/version/1.1");
+    expect(feed.title).toBe("Daily AI Top 10");
+    expect(feed.home_page_url).toBe("https://daily-ai.example.com/");
+    expect(feed.feed_url).toBe("https://daily-ai.example.com/feed.json");
+    expect(feed.items).toHaveLength(2);
+
+    expect(feed.items[0]).toMatchObject({
+      id: "https://daily-ai.example.com/article/openai-launches-o4-reasoning-art1",
+      url: "https://daily-ai.example.com/article/openai-launches-o4-reasoning-art1",
+      external_url: "https://openai.com/news/o4-reasoning",
+      title: 'OpenAI & Partners Launch "o4" <Fast> Reasoning\'s Edge',
+      summary: "OpenAI announced o4 with faster inference & lower cost <20ms>.",
+      date_published: "2026-12-27T08:00:00.000Z",
+      authors: [{ name: "OpenAI & Research" }],
+      tags: ["Models", "LLMs", "Reasoning"],
+    });
+    expect(feed.items[0]?.content_text).toContain("Source: OpenAI & Research");
+    expect(feed.items[0]?.content_text).toContain(
+      "Why it matters: Reduces latency for coding agents."
+    );
+  });
+
+  it("omits unsafe external_url schemes and returns empty items when edition is null", () => {
+    const emptyFeed = buildJsonFeed(null, "https://daily-ai.example.com");
+    expect(emptyFeed.version).toBe("https://jsonfeed.org/version/1.1");
+    expect(emptyFeed.items).toEqual([]);
+
+    const unsafeEdition: PublicEdition = {
+      ...SAMPLE_EDITION,
+      articles: [
+        {
+          ...SAMPLE_EDITION.articles[0],
+          originalUrl: "javascript:alert(1)",
+        },
+      ],
+    };
+    const unsafeFeed = buildJsonFeed(unsafeEdition, "https://daily-ai.example.com");
+    expect(unsafeFeed.items[0]).not.toHaveProperty("external_url");
+  });
+});
+
+describe("GET /feed.json route handler", () => {
+  it("returns JSON Feed 1.1 with required Content-Type and Cache-Control headers", async () => {
+    mockLoadLatestEdition.mockResolvedValueOnce(SAMPLE_EDITION);
+    const { GET } = await import("@/app/feed.json/route");
+
+    const response = await GET();
+    const parsed = (await response.json()) as {
+      version: string;
+      feed_url: string;
+      items: Array<{ id: string }>;
+    };
+
+    expect(response.status).toBe(200);
+    expect(response.headers.get("Content-Type")).toBe("application/feed+json; charset=utf-8");
+    expect(response.headers.get("Cache-Control")).toBe(
+      "public, s-maxage=1800, stale-while-revalidate=3600"
+    );
+    expect(parsed.version).toBe("https://jsonfeed.org/version/1.1");
+    expect(parsed.items).toHaveLength(2);
+    expect(parsed.items[0]?.id).toContain("openai-launches-o4-reasoning-art1");
   });
 });

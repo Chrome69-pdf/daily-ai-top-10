@@ -17,6 +17,7 @@ import type { ArchiveEditionEntry, PublicEdition } from "@/types/edition";
 import { HeroSection } from "@/components/HeroSection";
 import { NewsList } from "@/components/NewsList";
 import { LoadingState } from "@/components/LoadingState";
+import { ShareBar } from "@/components/ShareBar";
 
 export const revalidate = 1800;
 
@@ -161,7 +162,8 @@ export default async function EditionDatePage({ params }: EditionPageProps) {
     notFound();
   }
 
-  const jsonLd = buildEditionJsonLd(edition, getSiteBaseUrl(), {
+  const baseUrl = getSiteBaseUrl();
+  const jsonLd = buildEditionJsonLd(edition, baseUrl, {
     path: `/edition/${edition.date}`,
     title: `AI Briefing — ${edition.date}`,
   });
@@ -190,6 +192,14 @@ export default async function EditionDatePage({ params }: EditionPageProps) {
       </nav>
 
       <HeroSection edition={edition} isStale={false} />
+
+      <div className="mt-6">
+        <ShareBar
+          path={`/edition/${edition.date}`}
+          title={`AI Briefing — ${edition.date}`}
+          baseUrl={baseUrl}
+        />
+      </div>
 
       <Suspense fallback={<LoadingState />}>
         <NewsList articles={edition.articles} />
