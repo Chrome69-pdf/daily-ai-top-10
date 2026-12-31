@@ -82,11 +82,11 @@ describe("SEO utilities", () => {
 
   it("resolves getSiteBaseUrl via NEXT_PUBLIC_SITE_URL, then VERCEL_PROJECT_PRODUCTION_URL, then localhost", () => {
     process.env.NEXT_PUBLIC_SITE_URL = "https://custom.example.com/";
-    process.env.VERCEL_PROJECT_PRODUCTION_URL = "daily-ai-top-10-uagy.vercel.app";
+    process.env.VERCEL_PROJECT_PRODUCTION_URL = "top10ainews.vercel.app";
     expect(getSiteBaseUrl()).toBe("https://custom.example.com");
 
     delete process.env.NEXT_PUBLIC_SITE_URL;
-    expect(getSiteBaseUrl()).toBe("https://daily-ai-top-10-uagy.vercel.app");
+    expect(getSiteBaseUrl()).toBe("https://top10ainews.vercel.app");
 
     delete process.env.VERCEL_PROJECT_PRODUCTION_URL;
     expect(getSiteBaseUrl()).toBe("http://localhost:3000");

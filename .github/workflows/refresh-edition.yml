@@ -16,7 +16,7 @@ jobs:
       - name: Trigger live edition pipeline
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
-          SITE_URL: ${{ vars.PRODUCTION_URL || 'https://daily-ai-top-10-uagy.vercel.app' }}
+          SITE_URL: ${{ vars.PRODUCTION_URL || 'https://top10ainews.vercel.app' }}
         run: |
           if [ -z "$CRON_SECRET" ]; then
             echo "Error: CRON_SECRET repository secret is not configured." >&2

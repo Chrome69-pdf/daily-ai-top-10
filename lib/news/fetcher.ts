@@ -33,7 +33,7 @@ async function defaultParseFeed(
   const parser = new Parser({
     timeout: timeoutMs,
     headers: {
-      "User-Agent": "DailyAITop10/1.0 (+https://daily-ai-top-10-uagy.vercel.app)",
+      "User-Agent": "DailyAITop10/1.0 (+https://top10ainews.vercel.app)",
       Accept:
         "application/rss+xml, application/atom+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
     },

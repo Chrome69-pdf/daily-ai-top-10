@@ -2,7 +2,7 @@
 
 An open-source AI news intelligence platform that collects AI coverage from 14 verified RSS/Atom feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud every 6 hours IST.
 
-- **Live Demo:** [https://daily-ai-top-10-uagy.vercel.app/](https://daily-ai-top-10-uagy.vercel.app/)
+- **Live Demo:** [https://top10ainews.vercel.app/](https://top10ainews.vercel.app/)
 - **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
 - **License:** [MIT License](LICENSE) *(covers source code and documentation only; third-party news headlines, publisher names, and excerpts remain property of their respective publishers)*
 
@@ -207,7 +207,7 @@ npm run test:e2e   # Playwright end-to-end tests (run after build)
 3. Configure **Environment Variables** in Vercel Project Settings (`CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`, and optional AI / verification keys).
 4. Configure **GitHub Repository Secrets & Variables** for `.github/workflows/refresh-edition.yml`:
    - Secret `CRON_SECRET`: matching the Vercel `CRON_SECRET` value
-   - Variable `PRODUCTION_URL` *(optional)*: overrides the default `https://daily-ai-top-10-uagy.vercel.app` target
+   - Variable `PRODUCTION_URL` *(optional)*: overrides the default `https://top10ainews.vercel.app` target
 5. Deploy. **GitHub Actions** refreshes editions every 6 hours (`30 0,6,12,18 * * *` UTC = `12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST`), and **Vercel Hobby Cron** (`vercel.json`: `30 0 * * *` UTC = `06:00 IST`) serves as a daily fallback trigger.
 6. Verify health anytime via `GET https://<your-domain>/api/health` (`cloudStorageConfigured: true`).
 
