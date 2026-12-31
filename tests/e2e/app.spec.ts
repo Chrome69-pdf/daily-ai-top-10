@@ -592,4 +592,79 @@ test.describe("Daily AI Top 10 E2E", () => {
       shareRegion.getByRole("button", { name: /Copied!|Copy failed/i })
     ).toBeVisible();
   });
+
+  test("SSR renders full stories without loading skeleton, compact view toggles, mobile CategoryFilter is single-row, and FeaturedArticle breakdown starts collapsed", async ({
+    page,
+    request,
+  }) => {
+    // 1. Raw SSR HTML check
+    const res = await request.get("/");
+    expect(res.status()).toBe(200);
+    const html = await res.text();
+    expect(html).not.toContain("Loading today's AI briefing...");
+    expect(html).not.toContain("Loading today&#x27;s AI briefing...");
+
+    const articleHrefMatches = html.match(/href="\/article\/e2e-story-\d+-[^"]+"/g) ?? [];
+    const uniqueArticleHrefs = new Set(articleHrefMatches);
+    expect(uniqueArticleHrefs.size).toBeGreaterThanOrEqual(10);
+
+    const sampleArticles = buildSampleArticles();
+    for (const article of sampleArticles.slice(1)) {
+      expect(html).toContain(article.headline);
+    }
+
+    // 2. Compact scan view toggle (Compact / Editorial)
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+
+    const viewGroup = page.getByRole("group", { name: "Story layout view" });
+    const editorialBtn = viewGroup.getByRole("button", { name: "Editorial" });
+    const compactBtn = viewGroup.getByRole("button", { name: "Compact" });
+
+    await expect(editorialBtn).toHaveAttribute("aria-pressed", "true");
+    await compactBtn.click();
+    await expect(compactBtn).toHaveAttribute("aria-pressed", "true");
+
+    const compactList = page.getByRole("list", { name: "Compact story list" });
+    await expect(compactList).toBeVisible();
+    await expect(
+      compactList.getByRole("link", { name: sampleArticles[1].headline, exact: true })
+    ).toBeVisible();
+    await expect(
+      compactList.getByRole("link", { name: sampleArticles[9].headline, exact: true })
+    ).toBeVisible();
+
+    await editorialBtn.click();
+    await expect(editorialBtn).toHaveAttribute("aria-pressed", "true");
+    await expect(compactList).toBeHidden();
+    await expect(page.getByRole("list", { name: "Top briefings" })).toBeVisible();
+
+    // 3. Mobile (375x667) single-row CategoryFilter without horizontal overflow & collapsed RankingBreakdownPanel
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/");
+
+    const mobileMetrics = await page.evaluate(() => {
+      const catEl = document.getElementById("categories");
+      const buttons = catEl ? Array.from(catEl.querySelectorAll("button")) : [];
+      const tops = buttons.map((b) => Math.round(b.getBoundingClientRect().top));
+      return {
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        catOverflowX: catEl ? getComputedStyle(catEl).overflowX : "",
+        catButtonCount: buttons.length,
+        uniqueButtonTops: Array.from(new Set(tops)).length,
+      };
+    });
+
+    expect(mobileMetrics.scrollWidth).toBeLessThanOrEqual(mobileMetrics.clientWidth);
+    expect(["auto", "scroll"]).toContain(mobileMetrics.catOverflowX);
+    expect(mobileMetrics.catButtonCount).toBeGreaterThan(2);
+    expect(mobileMetrics.uniqueButtonTops).toBe(1);
+
+    const heroRegion = page.getByRole("region", { name: "Today's AI Briefing" });
+    const heroDetails = heroRegion.locator("details");
+    await expect(heroDetails).toHaveCount(1);
+    const isDetailsOpen = await heroDetails.evaluate((el) => (el as HTMLDetailsElement).open);
+    expect(isDetailsOpen).toBe(false);
+  });
 });

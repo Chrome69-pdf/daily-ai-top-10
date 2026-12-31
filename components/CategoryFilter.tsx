@@ -21,13 +21,13 @@ export function CategoryFilter({
       id="categories"
       role="group"
       aria-label="Filter stories by category"
-      className="flex flex-wrap items-center gap-2"
+      className="-mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0"
     >
       <button
         type="button"
         onClick={() => onSelect("All")}
         aria-pressed={selected === "All"}
-        className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
+        className={`inline-flex min-h-11 shrink-0 items-center rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
           selected === "All"
             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
             : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
@@ -39,13 +39,15 @@ export function CategoryFilter({
       {ARTICLE_CATEGORIES.map((category) => {
         const count = counts[category] ?? 0;
         const isActive = selected === category;
+        if (count === 0 && !isActive) return null;
+
         return (
           <button
             key={category}
             type="button"
             onClick={() => onSelect(category)}
             aria-pressed={isActive}
-            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
+            className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
               isActive
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
@@ -65,13 +67,13 @@ export function CategoryFilter({
         type="button"
         onClick={() => onSelect("Saved")}
         aria-pressed={selected === "Saved"}
-        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+        className={`inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
           selected === "Saved"
             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
             : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
         }`}
       >
-        <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
+        <Bookmark className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
         <span>Saved ({savedCount})</span>
       </button>
     </div>

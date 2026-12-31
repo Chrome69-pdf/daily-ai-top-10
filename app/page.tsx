@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import {
   isEditionStale,
   loadAllArchiveEditions,
@@ -10,7 +9,6 @@ import { HeroSection } from "@/components/HeroSection";
 import { NewsList } from "@/components/NewsList";
 import { PreviousEditions } from "@/components/PreviousEditions";
 import { EmptyState } from "@/components/EmptyState";
-import { LoadingState } from "@/components/LoadingState";
 
 export const revalidate = 1800;
 
@@ -45,9 +43,7 @@ export default async function HomePage() {
       {edition && edition.articles.length > 0 ? (
         <>
           <HeroSection edition={edition} isStale={stale} />
-          <Suspense fallback={<LoadingState />}>
-            <NewsList articles={edition.articles} />
-          </Suspense>
+          <NewsList articles={edition.articles} editionDate={edition.date} isCurrent={true} />
           <PreviousEditions editions={recentEditions} currentDate={edition.date} />
         </>
       ) : (

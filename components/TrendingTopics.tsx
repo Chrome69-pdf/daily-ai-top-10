@@ -44,24 +44,24 @@ export function TrendingTopics({
   return (
     <aside
       aria-label="Trending AI topics and active sources"
-      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
+      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
     >
-      <div className="mb-5">
+      <div className="mb-4">
         <h2 className="font-editorial text-xl font-semibold text-[var(--fg)]">
           Trending AI Topics &amp; Coverage
         </h2>
-        <p className="mt-1 text-sm text-[var(--fg-muted)]">
+        <p className="mt-0.5 text-xs text-[var(--fg-muted)] sm:text-sm">
           Themes, categories, and publishers driving today&apos;s edition.
         </p>
       </div>
 
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4">
         <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
             <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
             <span>Trending Topics</span>
           </h3>
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-2 flex flex-wrap gap-1.5">
             {topTags.map(([tag, count]) => (
               <button
                 key={tag}
@@ -83,7 +83,7 @@ export function TrendingTopics({
             <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
             <span>Topic Distribution</span>
           </h3>
-          <ul className="mt-2.5 space-y-1 text-sm">
+          <ul className="mt-2 space-y-0.5 text-sm">
             {topCategories.map(([cat, count]) => (
               <li key={cat}>
                 <button
@@ -106,7 +106,7 @@ export function TrendingTopics({
             <Newspaper className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
             <span>Active Publishers</span>
           </h3>
-          <ul className="mt-2.5 space-y-1 text-sm">
+          <ul className="mt-2 space-y-0.5 text-sm">
             {topPublishers.map(([name, count]) => (
               <li key={name}>
                 <button
@@ -130,7 +130,7 @@ export function TrendingTopics({
             <span>Research Highlights</span>
           </h3>
           {researchStories.length > 0 ? (
-            <ul className="mt-2.5 space-y-1 text-sm">
+            <ul className="mt-2 space-y-0.5 text-sm">
               {researchStories.map((story) => (
                 <li key={story.id}>
                   <Link

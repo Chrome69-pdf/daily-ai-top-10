@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { cache, Suspense } from "react";
-import { ArrowLeft } from "lucide-react";
+import { cache } from "react";
+import { ArrowLeft, ArrowRight } from "lucide-react";
 import { DEFAULT_FEED_SOURCES } from "@/lib/news/sources";
 import { DEFAULT_RANKING_WEIGHTS } from "@/lib/news/ranker";
 import {
@@ -16,7 +16,6 @@ import type { Article } from "@/types/article";
 import type { ArchiveEditionEntry, PublicEdition } from "@/types/edition";
 import { HeroSection } from "@/components/HeroSection";
 import { NewsList } from "@/components/NewsList";
-import { LoadingState } from "@/components/LoadingState";
 import { ShareBar } from "@/components/ShareBar";
 
 export const revalidate = 1800;
@@ -33,7 +32,7 @@ function reconstructEditionFromArchive(entry: ArchiveEditionEntry): PublicEditio
   const articles: Article[] = [...entry.articles]
     .sort((a, b) => a.rank - b.rank)
     .map((item) => {
-      const explanation = `Archived ranked #${item.rank} story with composite score ${item.score}/100.`;
+      const explanation = `Archived ranked #${item.rank} story with composite score ${item.score}/100 (per-dimension breakdown unavailable in archive summary).`;
       return {
         id: item.id,
         slug: item.slug,
@@ -156,11 +155,21 @@ export async function generateMetadata({ params }: EditionPageProps): Promise<Me
 
 export default async function EditionDatePage({ params }: EditionPageProps) {
   const { date } = await params;
-  const edition = await loadEditionByDate(date);
+  const [edition, archiveEditions] = await Promise.all([
+    loadEditionByDate(date),
+    loadAllArchiveEditions().catch(() => []),
+  ]);
 
   if (!edition) {
     notFound();
   }
+
+  const currentIndex = archiveEditions.findIndex((item) => item.date === edition.date);
+  const previousEdition =
+    currentIndex >= 0 && currentIndex + 1 < archiveEditions.length
+      ? archiveEditions[currentIndex + 1]
+      : null;
+  const nextEdition = currentIndex > 0 ? archiveEditions[currentIndex - 1] : null;
 
   const baseUrl = getSiteBaseUrl();
   const jsonLd = buildEditionJsonLd(edition, baseUrl, {
@@ -204,9 +213,37 @@ export default async function EditionDatePage({ params }: EditionPageProps) {
         />
       </div>
 
-      <Suspense fallback={<LoadingState />}>
-        <NewsList articles={edition.articles} />
-      </Suspense>
+      <NewsList articles={edition.articles} editionDate={edition.date} isCurrent={false} />
+
+      {(previousEdition || nextEdition) ? (
+        <nav
+          aria-label="Edition navigation"
+          className="mt-10 flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-6 text-sm font-medium"
+        >
+          <div>
+            {previousEdition ? (
+              <Link
+                href={`/edition/${previousEdition.date}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-[var(--fg)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+              >
+                <ArrowLeft className="h-4 w-4 shrink-0 text-[var(--accent-strong)]" aria-hidden="true" />
+                <span>Previous Edition ({previousEdition.date})</span>
+              </Link>
+            ) : null}
+          </div>
+          <div>
+            {nextEdition ? (
+              <Link
+                href={`/edition/${nextEdition.date}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-4 py-2 text-[var(--fg)] transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--surface-hover)]"
+              >
+                <span>Next Edition ({nextEdition.date})</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[var(--accent-strong)]" aria-hidden="true" />
+              </Link>
+            ) : null}
+          </div>
+        </nav>
+      ) : null}
     </main>
   );
 }

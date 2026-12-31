@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { loadLatestEditionOperational } from "@/lib/storage/editions";
+import { isEditionStale, loadLatestEditionOperational } from "@/lib/storage/editions";
 import { getDefaultStorageAdapter, hasRemoteBlobConfig } from "@/lib/storage/index";
 
 export const dynamic = "force-dynamic";
@@ -33,7 +33,7 @@ export async function GET() {
     const ageHours = Number(
       ((Date.now() - Date.parse(latest.generatedAt)) / 3_600_000).toFixed(1)
     );
-    const isStale = Number.isNaN(ageHours) || ageHours > 30;
+    const isStale = Number.isNaN(ageHours) || isEditionStale(latest.generatedAt);
 
     return NextResponse.json(
       {

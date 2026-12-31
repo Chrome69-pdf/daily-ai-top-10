@@ -18,9 +18,9 @@ export function CompaniesModelsSection({
   return (
     <section
       aria-labelledby="companies-models-heading"
-      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6"
+      className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5"
     >
-      <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2
             id="companies-models-heading"
@@ -28,20 +28,20 @@ export function CompaniesModelsSection({
           >
             AI Companies &amp; Models
           </h2>
-          <p className="mt-1 text-sm text-[var(--fg-muted)]">
+          <p className="mt-0.5 text-xs text-[var(--fg-muted)] sm:text-sm">
             Organizations and model families appearing in today&apos;s verified edition.
           </p>
         </div>
       </div>
 
-      <div className="grid gap-6 md:grid-cols-2">
+      <div className="grid gap-4 sm:gap-5 md:grid-cols-2">
         {companies.length > 0 ? (
-          <div className="min-w-0 space-y-2.5">
+          <div className="min-w-0 space-y-2">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-              <Building2 className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+              <Building2 className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
               <span>Labs &amp; Organizations</span>
             </h3>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {companies.map((entity) => (
                 <button
                   key={entity.id}
@@ -60,12 +60,12 @@ export function CompaniesModelsSection({
         ) : null}
 
         {models.length > 0 ? (
-          <div className="min-w-0 space-y-2.5">
+          <div className="min-w-0 space-y-2">
             <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-              <Cpu className="h-3.5 w-3.5 text-[var(--accent-blue)]" aria-hidden="true" />
+              <Cpu className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
               <span>Models &amp; Architectures</span>
             </h3>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1.5">
               {models.map((entity) => (
                 <button
                   key={entity.id}

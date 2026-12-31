@@ -16,8 +16,8 @@ export function FeaturedArticle({ article }: { article: Article }) {
         className="h-1 w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-blue)] to-transparent"
       />
 
-      <div className="grid gap-8 p-6 sm:p-8 lg:grid-cols-12 lg:gap-10">
-        <div className="min-w-0 space-y-5 lg:col-span-7">
+      <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:gap-10">
+        <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-3">
             <span className="tabular-nums inline-flex items-center rounded-md bg-[var(--accent)] px-2.5 py-1 font-mono text-xs font-bold text-white">
               #1 Lead Story
@@ -58,9 +58,12 @@ export function FeaturedArticle({ article }: { article: Article }) {
           ) : null}
 
           {article.keyTakeaways.length > 0 ? (
-            <ul className="space-y-2 border-t border-[var(--border)] pt-4 text-sm text-[var(--fg-secondary)]">
-              {article.keyTakeaways.map((point) => (
-                <li key={point} className="flex min-w-0 items-start gap-2.5">
+            <ul className="space-y-2 border-t border-[var(--border)] pt-3.5 text-sm text-[var(--fg-secondary)] sm:pt-4">
+              {article.keyTakeaways.map((point, index) => (
+                <li
+                  key={point}
+                  className={`${index >= 2 ? "hidden sm:flex" : "flex"} min-w-0 items-start gap-2.5`}
+                >
                   <span
                     aria-hidden="true"
                     className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]"
@@ -93,7 +96,7 @@ export function FeaturedArticle({ article }: { article: Article }) {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-[var(--border)] pt-6 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+        <div className="flex min-w-0 flex-col justify-between gap-4 border-t border-[var(--border)] pt-5 lg:col-span-5 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
           <div className="space-y-3">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-[var(--fg-muted)]">
@@ -108,7 +111,7 @@ export function FeaturedArticle({ article }: { article: Article }) {
               rank={article.rank}
               breakdown={article.rankingBreakdown}
               relatedSources={article.relatedSources}
-              defaultOpen
+              defaultOpen={false}
             />
           </div>
 
