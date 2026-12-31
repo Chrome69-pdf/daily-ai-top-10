@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono, Newsreader } from "next/font/google";
 import "./globals.css";
 import { Header } from "@/components/Header";
@@ -27,6 +27,16 @@ const newsreader = Newsreader({
 const SITE_TITLE = "Daily AI Top 10";
 const SITE_DESCRIPTION =
   "An AI-powered news intelligence platform curating, deduplicating, summarizing, and transparently ranking the 10 most important AI stories every day.";
+
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f8fb" },
+    { media: "(prefers-color-scheme: dark)", color: "#0a0f1d" },
+  ],
+};
 
 export const metadata: Metadata = {
   metadataBase: new URL(getSiteBaseUrl()),
@@ -70,7 +80,7 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var m=document.querySelector('meta[name="color-scheme"]');var v=localStorage.getItem('color-scheme');if(m&&(v==='light'||v==='dark')){m.content=v;}}catch(e){}})();`;
+const THEME_INIT_SCRIPT = `(function(){try{var d=document.documentElement;var m=document.querySelector('meta[name="color-scheme"]');var v=localStorage.getItem('color-scheme');if(v==='light'||v==='dark'){d.dataset.theme=v;if(m)m.content=v;var c=v==='dark'?'#0a0f1d':'#f7f8fb';var t=document.querySelectorAll('meta[name="theme-color"]');for(var i=0;i<t.length;i++){t[i].setAttribute('content',c);}}}catch(e){}})();`;
 
 export default function RootLayout({
   children,

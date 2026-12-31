@@ -419,7 +419,7 @@ test.describe("Daily AI Top 10 E2E", () => {
     }
 
     await page.goto("/edition/2026-12-27");
-    await expect(page.getByRole("heading", { name: /Today's AI Briefing/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /AI Briefing/i })).toBeVisible();
     await expect(page.locator('link[rel="canonical"]')).toHaveAttribute(
       "href",
       /\/edition\/2026-12-27$/
@@ -428,5 +428,168 @@ test.describe("Daily AI Top 10 E2E", () => {
     if (process.env.CAPTURE_SCREENSHOTS === "1") {
       await page.screenshot({ path: "docs/screenshots/edition-desktop.png" });
     }
+  });
+
+  test("zero horizontal overflow across viewports and single-line header", async ({ page }) => {
+    const viewports = [
+      { width: 320, height: 568 },
+      { width: 360, height: 800 },
+      { width: 375, height: 667 },
+      { width: 390, height: 844 },
+      { width: 412, height: 915 },
+      { width: 768, height: 1024 },
+      { width: 1280, height: 720 },
+    ];
+    const headerCheckWidths = new Set([320, 375, 768, 1280]);
+    const aiSlug = buildSampleArticles()[0].slug;
+    const routes = ["/", "/archive", "/about", "/methodology", `/article/${aiSlug}`];
+
+    for (const route of routes) {
+      await page.goto(route);
+      for (const vp of viewports) {
+        await page.setViewportSize(vp);
+        await page.evaluate(
+          () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        );
+
+        const metrics = await page.evaluate(() => {
+          const header = document.querySelector("header");
+          return {
+            scrollWidth: document.documentElement.scrollWidth,
+            clientWidth: document.documentElement.clientWidth,
+            headerHeight: header ? Math.round(header.getBoundingClientRect().height) : 0,
+          };
+        });
+
+        expect(
+          metrics.scrollWidth,
+          `Horizontal overflow on ${route} at ${vp.width}x${vp.height}`
+        ).toBeLessThanOrEqual(metrics.clientWidth);
+
+        if (headerCheckWidths.has(vp.width)) {
+          expect(
+            metrics.headerHeight,
+            `Header wrapped (> 72px) on ${route} at ${vp.width}px`
+          ).toBeLessThanOrEqual(72);
+        }
+      }
+    }
+  });
+
+  test("mobile inputs prevent iOS auto-zoom, PWA/viewport meta and icons are valid", async ({
+    page,
+    request,
+  }) => {
+    await page.setViewportSize({ width: 375, height: 667 });
+
+    for (const route of ["/", "/archive"]) {
+      await page.goto(route);
+      const fontSizes = await page.evaluate(() => {
+        const controls = Array.from(document.querySelectorAll("input, select"));
+        return controls
+          .filter((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.width > 0 && rect.height > 0;
+          })
+          .map((el) => ({
+            tag: el.tagName.toLowerCase(),
+            name: el.getAttribute("name") || el.getAttribute("id") || el.getAttribute("type") || "",
+            fontSize: parseFloat(getComputedStyle(el).fontSize),
+          }));
+      });
+
+      expect(fontSizes.length, `Expected inputs/selects on ${route}`).toBeGreaterThan(0);
+      for (const control of fontSizes) {
+        expect(
+          control.fontSize,
+          `Control ${control.tag}[${control.name}] on ${route} has font-size ${control.fontSize}px < 16px`
+        ).toBeGreaterThanOrEqual(16);
+      }
+    }
+
+    // Viewport & theme-color meta tags
+    await page.goto("/");
+    await expect(page.locator('meta[name="viewport"]')).toHaveAttribute(
+      "content",
+      /viewport-fit=cover/
+    );
+    const themeColorCount = await page.locator('meta[name="theme-color"]').count();
+    expect(themeColorCount).toBeGreaterThan(0);
+
+    // Manifest PNG icons (192x192 & 512x512) and /apple-icon
+    const manifestRes = await request.get("/manifest.webmanifest");
+    expect(manifestRes.status()).toBe(200);
+    const manifest = (await manifestRes.json()) as {
+      icons?: Array<{ src: string; sizes?: string; type?: string }>;
+    };
+    const icons = manifest.icons ?? [];
+    const icon192 = icons.find(
+      (i) => i.sizes?.includes("192x192") && i.type === "image/png"
+    );
+    const icon512 = icons.find(
+      (i) => i.sizes?.includes("512x512") && i.type === "image/png"
+    );
+    expect(icon192, "Manifest must declare a 192x192 PNG icon").toBeTruthy();
+    expect(icon512, "Manifest must declare a 512x512 PNG icon").toBeTruthy();
+
+    for (const iconUrl of [icon192!.src, icon512!.src, "/apple-icon"]) {
+      const iconRes = await request.get(iconUrl);
+      expect(iconRes.status(), `Expected 200 for ${iconUrl}`).toBe(200);
+      expect(iconRes.headers()["content-type"], `Expected image/png for ${iconUrl}`).toContain(
+        "image/png"
+      );
+    }
+  });
+
+  test("theme toggle persists data-theme/meta across reload, mobile drawer closes on Escape, and ShareBar uses absolute URLs", async ({
+    page,
+    context,
+  }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.goto("/");
+
+    // Theme toggle sets data-theme="dark", updates color-scheme & theme-color metas, and persists on reload
+    await page.getByRole("button", { name: /Switch to dark theme/i }).click();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
+    await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute(
+      "content",
+      /#0a0f1d/i
+    );
+
+    await page.reload();
+    await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+    await expect(page.locator('meta[name="color-scheme"]')).toHaveAttribute("content", "dark");
+    await expect(page.locator('meta[name="theme-color"]').first()).toHaveAttribute(
+      "content",
+      /#0a0f1d/i
+    );
+
+    // Mobile drawer closes on Escape
+    await page.getByRole("button", { name: /Open navigation menu/i }).click();
+    await expect(page.locator("#mobile-primary-menu")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.locator("#mobile-primary-menu")).toBeHidden();
+
+    // Article ShareBar uses absolute URLs and gives visible copy feedback
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+    const aiSlug = buildSampleArticles()[0].slug;
+    await page.goto(`/article/${aiSlug}`);
+    const shareRegion = page.getByRole("region", { name: "Share and cite" });
+    await expect(shareRegion).toBeVisible();
+
+    const hnHref = await shareRegion.getByRole("link", { name: "Hacker News" }).getAttribute("href");
+    const liHref = await shareRegion.getByRole("link", { name: "LinkedIn" }).getAttribute("href");
+    expect(hnHref).toBeTruthy();
+    expect(decodeURIComponent(hnHref!)).toMatch(/u=https?:\/\/.+\/article\//);
+    expect(liHref).toBeTruthy();
+    expect(decodeURIComponent(liHref!)).toMatch(/url=https?:\/\/.+\/article\//);
+
+    const copyBtn = shareRegion.getByRole("button", { name: /Copy link/i });
+    await copyBtn.click();
+    await expect(
+      shareRegion.getByRole("button", { name: /Copied!|Copy failed/i })
+    ).toBeVisible();
   });
 });

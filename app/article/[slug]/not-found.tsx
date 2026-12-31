@@ -8,11 +8,17 @@ export default function ArticleNotFound() {
         title="Story not found"
         description="This story slug may belong to an unindexed run or invalid URL. Browse today's Top 10 or the historical archive instead."
       />
-      <div className="mt-6 flex justify-center gap-4 text-sm font-medium">
-        <Link href="/" className="text-[var(--accent-strong)] hover:underline">
+      <div className="mt-6 flex flex-wrap justify-center gap-3 text-sm font-medium">
+        <Link
+          href="/"
+          className="inline-flex min-h-11 items-center rounded-xl bg-[var(--accent)] px-5 font-semibold text-white transition-opacity hover:opacity-90"
+        >
           Today&apos;s Briefing
         </Link>
-        <Link href="/archive" className="text-[var(--accent-strong)] hover:underline">
+        <Link
+          href="/archive"
+          className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-4 text-[var(--fg)] transition-colors hover:bg-[var(--surface-hover)]"
+        >
           Browse Archive
         </Link>
       </div>

@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { usePathname } from "next/navigation";
 import { ArrowUpRight, Calendar } from "lucide-react";
 import { ARTICLE_CATEGORIES, type ArticleCategory } from "@/types/article";
 import type { ArchiveEditionEntry } from "@/types/edition";
@@ -19,6 +19,16 @@ export type InitialArchiveFilters = {
   date: string;
 };
 
+function serializeArchiveFilters(filters: InitialArchiveFilters): string {
+  const params = new URLSearchParams();
+  if (filters.q.trim()) params.set("q", filters.q.trim());
+  if (filters.category) params.set("category", filters.category);
+  if (filters.publisher) params.set("publisher", filters.publisher);
+  if (filters.tag.trim()) params.set("tag", filters.tag.trim());
+  if (filters.date) params.set("date", filters.date);
+  return params.toString();
+}
+
 export function ArchiveExplorer({
   editions,
   initialFilters,
@@ -26,14 +36,47 @@ export function ArchiveExplorer({
   editions: ArchiveEditionEntry[];
   initialFilters: InitialArchiveFilters;
 }) {
-  const router = useRouter();
   const pathname = usePathname();
+  const initialKey = serializeArchiveFilters(initialFilters);
 
   const [query, setQuery] = useState(initialFilters.q);
   const [category, setCategory] = useState(initialFilters.category);
   const [publisher, setPublisher] = useState(initialFilters.publisher);
   const [tag, setTag] = useState(initialFilters.tag);
   const [date, setDate] = useState(initialFilters.date);
+  const [prevInitialKey, setPrevInitialKey] = useState(initialKey);
+  const syncTimerRef = useRef<number | null>(null);
+
+  if (initialKey !== prevInitialKey) {
+    setPrevInitialKey(initialKey);
+    setQuery(initialFilters.q);
+    setCategory(initialFilters.category);
+    setPublisher(initialFilters.publisher);
+    setTag(initialFilters.tag);
+    setDate(initialFilters.date);
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+      const params = new URLSearchParams(window.location.search);
+      setQuery(params.get("q") ?? "");
+      setCategory(params.get("category") ?? "");
+      setPublisher(params.get("publisher") ?? "");
+      setTag(params.get("tag") ?? "");
+      setDate(params.get("date") ?? "");
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, []);
 
   const availablePublishers = useMemo(() => {
     const pubs = new Set<string>();
@@ -42,26 +85,35 @@ export function ArchiveExplorer({
         pubs.add(article.publisher);
       }
     }
-    return Array.from(pubs).sort((a, b) => a.localeCompare(b));
+    return Array.from(pubs).sort((a, b) => a.localeCompare(b, "en"));
   }, [editions]);
 
   const availableDates = useMemo(
-    () => editions.map((e) => e.date).sort((a, b) => b.localeCompare(a)),
+    () => editions.map((e) => e.date).sort((a, b) => b.localeCompare(a, "en")),
     [editions]
   );
 
-  function syncUrl(next: InitialArchiveFilters) {
-    const params = new URLSearchParams();
-    if (next.q.trim()) params.set("q", next.q.trim());
-    if (next.category) params.set("category", next.category);
-    if (next.publisher) params.set("publisher", next.publisher);
-    if (next.tag.trim()) params.set("tag", next.tag.trim());
-    if (next.date) params.set("date", next.date);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+  function syncUrl(next: InitialArchiveFilters, debounce = false) {
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    const qs = serializeArchiveFilters(next);
+    const run = () => {
+      if (typeof window === "undefined") return;
+      window.history.replaceState(null, "", qs ? `${pathname}?${qs}` : pathname);
+    };
+    if (debounce && typeof window !== "undefined") {
+      syncTimerRef.current = window.setTimeout(() => {
+        syncTimerRef.current = null;
+        run();
+      }, 250);
+    } else {
+      run();
+    }
   }
 
-  function updateFilter(patch: Partial<InitialArchiveFilters>) {
+  function updateFilter(patch: Partial<InitialArchiveFilters>, debounce = false) {
     const next: InitialArchiveFilters = {
       q: patch.q ?? query,
       category: patch.category ?? category,
@@ -74,7 +126,7 @@ export function ArchiveExplorer({
     setPublisher(next.publisher);
     setTag(next.tag);
     setDate(next.date);
-    syncUrl(next);
+    syncUrl(next, debounce);
   }
 
   const hasActiveFilter = Boolean(
@@ -117,12 +169,12 @@ export function ArchiveExplorer({
       >
         <SearchBar
           value={query}
-          onChange={(nextQ) => updateFilter({ q: nextQ })}
+          onChange={(nextQ) => updateFilter({ q: nextQ }, true)}
           placeholder="Search archived headlines, summaries, publishers, or tags..."
         />
 
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="archive-category" className="block text-xs font-medium text-[var(--fg-muted)]">
               Category
             </label>
@@ -130,7 +182,7 @@ export function ArchiveExplorer({
               id="archive-category"
               value={category}
               onChange={(e) => updateFilter({ category: e.target.value })}
-              className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--fg)] lg:text-sm"
             >
               <option value="">All categories</option>
               {ARTICLE_CATEGORIES.map((cat) => (
@@ -141,7 +193,7 @@ export function ArchiveExplorer({
             </select>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="archive-publisher" className="block text-xs font-medium text-[var(--fg-muted)]">
               Publisher
             </label>
@@ -149,7 +201,7 @@ export function ArchiveExplorer({
               id="archive-publisher"
               value={publisher}
               onChange={(e) => updateFilter({ publisher: e.target.value })}
-              className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--fg)] lg:text-sm"
             >
               <option value="">All publishers</option>
               {availablePublishers.map((pub) => (
@@ -160,7 +212,7 @@ export function ArchiveExplorer({
             </select>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="archive-date" className="block text-xs font-medium text-[var(--fg-muted)]">
               Edition date
             </label>
@@ -168,7 +220,7 @@ export function ArchiveExplorer({
               id="archive-date"
               value={date}
               onChange={(e) => updateFilter({ date: e.target.value })}
-              className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)]"
+              className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--fg)] lg:text-sm"
             >
               <option value="">All dates</option>
               {availableDates.map((d) => (
@@ -179,23 +231,28 @@ export function ArchiveExplorer({
             </select>
           </div>
 
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <label htmlFor="archive-tag" className="block text-xs font-medium text-[var(--fg-muted)]">
               Tag
             </label>
             <input
               id="archive-tag"
               type="text"
+              enterKeyHint="search"
+              autoComplete="off"
+              autoCorrect="off"
+              autoCapitalize="none"
+              spellCheck={false}
               value={tag}
-              onChange={(e) => updateFilter({ tag: e.target.value })}
+              onChange={(e) => updateFilter({ tag: e.target.value }, true)}
               placeholder="e.g. LLMs, Safety"
-              className="min-h-10 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-sm text-[var(--fg)] placeholder:text-[var(--fg-muted)]"
+              className="h-11 w-full rounded-lg border border-[var(--border)] bg-[var(--bg)] px-3 text-base text-[var(--fg)] placeholder:text-[var(--fg-muted)] lg:text-sm"
             />
           </div>
         </div>
 
         {hasActiveFilter ? (
-          <div className="flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs">
             <span className="text-[var(--fg-muted)]">
               Found {matchingArticles.length}{" "}
               {matchingArticles.length === 1 ? "article" : "articles"}
@@ -205,7 +262,7 @@ export function ArchiveExplorer({
               onClick={() =>
                 updateFilter({ q: "", category: "", publisher: "", tag: "", date: "" })
               }
-              className="font-medium text-[var(--accent-strong)] hover:underline cursor-pointer"
+              className="inline-flex min-h-11 items-center font-medium text-[var(--accent-strong)] hover:underline cursor-pointer sm:min-h-0"
             >
               Clear all filters
             </button>
@@ -223,14 +280,14 @@ export function ArchiveExplorer({
                 return (
                   <article
                     key={`${article.editionDate}-${article.id}`}
-                    className="flex flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
+                    className="flex min-w-0 flex-col justify-between rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5"
                   >
-                    <div>
-                      <div className="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
                         <span className="font-mono font-semibold text-[var(--accent-strong)]">
                           {article.editionDate} · #{article.rank}
                         </span>
-                        <span className="font-mono">Score {article.score}</span>
+                        <span className="tabular-nums font-mono">Score {article.score}</span>
                       </div>
 
                       <div className="mt-2.5">
@@ -241,7 +298,7 @@ export function ArchiveExplorer({
                         />
                       </div>
 
-                      <h3 className="mt-3 text-base font-semibold text-[var(--fg)]">
+                      <h3 className="mt-3 break-words text-base font-semibold text-[var(--fg)]">
                         <Link
                           href={`/article/${article.slug}`}
                           className="hover:text-[var(--accent-strong)] hover:underline"
@@ -250,13 +307,13 @@ export function ArchiveExplorer({
                         </Link>
                       </h3>
 
-                      <p className="mt-2 text-sm text-[var(--fg-secondary)]">{article.summary}</p>
+                      <p className="mt-2 break-words text-sm text-[var(--fg-secondary)]">{article.summary}</p>
                     </div>
 
-                    <div className="mt-4 flex items-center justify-between border-t border-[var(--border)] pt-3 text-xs font-medium">
+                    <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border)] pt-3 text-xs font-medium">
                       <Link
                         href={`/article/${article.slug}`}
-                        className="text-[var(--accent-strong)] hover:underline"
+                        className="inline-flex min-h-11 items-center text-[var(--accent-strong)] hover:underline sm:min-h-0"
                       >
                         Story breakdown
                       </Link>
@@ -265,10 +322,10 @@ export function ArchiveExplorer({
                           href={safeHref}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[var(--fg-secondary)] hover:underline"
+                          className="inline-flex min-h-11 items-center gap-1 text-[var(--fg-secondary)] hover:underline sm:min-h-0"
                         >
                           <span>Original</span>
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                          <ArrowUpRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                         </a>
                       ) : null}
                     </div>
@@ -294,36 +351,36 @@ export function ArchiveExplorer({
             {editions.map((edition) => (
               <article
                 key={edition.date}
-                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
+                className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div className="flex items-center gap-2 text-sm font-semibold text-[var(--fg)]">
-                    <Calendar className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
+                    <Calendar className="h-4 w-4 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                     <time dateTime={edition.date}>{edition.date} (IST)</time>
                   </div>
-                  <div className="flex flex-wrap items-center gap-3 text-xs text-[var(--fg-muted)]">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--fg-muted)]">
                     <span>{edition.articleCount} ranked stories</span>
                     <Link
                       href={`/edition/${encodeURIComponent(edition.date)}`}
-                      className="font-medium text-[var(--accent-strong)] hover:underline"
+                      className="inline-flex min-h-11 items-center font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
                     >
                       Open edition
                     </Link>
                     <button
                       type="button"
                       onClick={() => updateFilter({ date: edition.date })}
-                      className="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline cursor-pointer"
+                      className="inline-flex min-h-11 items-center font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline cursor-pointer sm:min-h-0"
                     >
                       View all {edition.articleCount}
                     </button>
                   </div>
                 </div>
 
-                <div className="mt-3">
-                  <p className="text-xs text-[var(--fg-muted)]">
+                <div className="mt-3 min-w-0">
+                  <p className="break-words text-xs text-[var(--fg-muted)]">
                     #1 Featured Story · {edition.featuredPublisher}
                   </p>
-                  <h3 className="mt-1 text-lg font-semibold text-[var(--fg)]">
+                  <h3 className="mt-1 break-words text-lg font-semibold text-[var(--fg)]">
                     <Link
                       href={`/article/${edition.featuredSlug}`}
                       className="hover:text-[var(--accent-strong)] hover:underline"
@@ -339,7 +396,7 @@ export function ArchiveExplorer({
                       key={cat}
                       type="button"
                       onClick={() => updateFilter({ category: cat, date: edition.date })}
-                      className="rounded-md bg-[var(--accent-soft)] px-2.5 py-0.5 text-xs font-medium text-[var(--accent-strong)] hover:opacity-90 cursor-pointer"
+                      className="inline-flex min-h-11 items-center rounded-md bg-[var(--accent-soft)] px-3 py-1 text-xs font-medium text-[var(--accent-strong)] hover:opacity-90 cursor-pointer sm:min-h-0 sm:px-2.5 sm:py-0.5"
                     >
                       {cat}
                     </button>

@@ -60,7 +60,8 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
   }
 
   const safeHref = extractSafeHref(article.originalUrl);
-  const jsonLd = buildArticleJsonLd(article, getSiteBaseUrl());
+  const baseUrl = getSiteBaseUrl();
+  const jsonLd = buildArticleJsonLd(article, baseUrl);
   const relatedStories = (latestEdition?.articles ?? [])
     .filter(
       (candidate) =>
@@ -79,14 +80,14 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
       <nav aria-label="Breadcrumb" className="mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Back to Today&apos;s Top 10</span>
         </Link>
       </nav>
 
-      <article className="space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
+      <article className="min-w-0 space-y-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="inline-flex items-center rounded-lg bg-[var(--accent-soft)] px-3 py-1 font-mono text-xs font-semibold text-[var(--accent-strong)]">
             Rank #{article.rank} · {article.editionDate}
@@ -115,7 +116,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           clusterSize={article.clusterSize}
         />
 
-        <h1 className="font-editorial text-2xl font-semibold leading-tight text-[var(--fg)] sm:text-3xl lg:text-4xl">
+        <h1 className="font-editorial break-words text-2xl font-semibold leading-tight text-[var(--fg)] sm:text-3xl lg:text-4xl">
           {article.headline}
         </h1>
 
@@ -123,7 +124,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           <h2 id="summary-heading" className="text-sm font-semibold text-[var(--fg)]">
             {article.generation === "ai" ? "AI Briefing Summary" : "Source Extract Summary"}
           </h2>
-          <p className="text-base leading-relaxed text-[var(--fg-secondary)]">
+          <p className="break-words text-base leading-relaxed text-[var(--fg-secondary)]">
             {article.summary}
           </p>
         </section>
@@ -131,12 +132,12 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
         {article.whyItMatters ? (
           <section
             aria-labelledby="why-matters-heading"
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/70 p-4"
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface-elevated-soft)] p-4"
           >
             <h2 id="why-matters-heading" className="text-sm font-semibold text-[var(--fg)]">
               Why it matters
             </h2>
-            <p className="mt-1 text-sm leading-relaxed text-[var(--fg-secondary)]">
+            <p className="mt-1 break-words text-sm leading-relaxed text-[var(--fg-secondary)]">
               {article.whyItMatters}
             </p>
           </section>
@@ -151,10 +152,10 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               {article.keyTakeaways.map((point) => (
                 <li
                   key={point}
-                  className="flex items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg)]/50 px-3.5 py-2.5"
+                  className="flex min-w-0 items-start gap-2.5 rounded-lg border border-[var(--border)] bg-[var(--bg-subtle)] px-3.5 py-2.5"
                 >
                   <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--accent)]" />
-                  <span>{point}</span>
+                  <span className="min-w-0 break-words">{point}</span>
                 </li>
               ))}
             </ul>
@@ -167,7 +168,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               <Link
                 key={tag}
                 href={`/archive?tag=${encodeURIComponent(tag)}`}
-                className="rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)]"
+                className="inline-flex min-h-11 items-center rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] sm:min-h-0 sm:px-2.5"
               >
                 #{tag}
               </Link>
@@ -186,6 +187,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           path={`/article/${article.slug}`}
           title={article.headline}
           publisher={article.publisher}
+          baseUrl={baseUrl}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[var(--border)] pt-5">
@@ -197,10 +199,10 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               href={safeHref}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-11 items-center gap-2 rounded-xl bg-[var(--accent)] px-5 text-sm font-semibold text-white transition-opacity hover:opacity-90"
+              className="inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl bg-[var(--accent)] px-5 py-2 text-sm font-semibold text-white transition-opacity hover:opacity-90"
             >
-              <span>Read original article at {article.publisher}</span>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+              <span className="break-words">Read original article at {article.publisher}</span>
+              <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />
             </a>
           ) : null}
         </div>
@@ -216,15 +218,15 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
               <Link
                 key={related.id}
                 href={`/article/${related.slug}`}
-                className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]"
+                className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4 transition-colors hover:border-[var(--accent)]"
               >
                 <span className="font-mono text-xs font-semibold text-[var(--accent-strong)]">
                   #{related.rank} · {related.category}
                 </span>
-                <h3 className="mt-1.5 text-sm font-semibold leading-snug text-[var(--fg)]">
+                <h3 className="mt-1.5 break-words text-sm font-semibold leading-snug text-[var(--fg)]">
                   {related.headline}
                 </h3>
-                <p className="mt-1.5 text-xs text-[var(--fg-muted)]">{related.publisher}</p>
+                <p className="mt-1.5 break-words text-xs text-[var(--fg-muted)]">{related.publisher}</p>
               </Link>
             ))}
           </div>

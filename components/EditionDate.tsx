@@ -46,14 +46,14 @@ export function EditionDate({
       </span>
 
       {status !== "success" ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-2.5 py-0.5 font-medium text-[var(--warning)]">
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warning-border)] bg-[var(--warning-soft)] px-2.5 py-0.5 font-medium text-[var(--warning)]">
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
           <span>{status === "partial" ? "Partial source run" : "Degraded run"}</span>
         </span>
       ) : null}
 
       {isStale ? (
-        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warning)]/40 bg-[var(--warning)]/10 px-2.5 py-0.5 font-medium text-[var(--warning)]">
+        <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warning-border)] bg-[var(--warning-soft)] px-2.5 py-0.5 font-medium text-[var(--warning)]">
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
           <span>Edition is over 9h old — showing latest verified briefing</span>
         </span>

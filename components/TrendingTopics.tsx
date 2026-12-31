@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { FlaskConical, Layers, Newspaper, Tag } from "lucide-react";
 import type { Article, ArticleCategory } from "@/types/article";
 
@@ -27,15 +28,15 @@ export function TrendingTopics({
   }
 
   const topTags = Array.from(tagCounts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"))
     .slice(0, 6);
 
   const topPublishers = Array.from(publisherCounts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"))
     .slice(0, 5);
 
   const topCategories = Array.from(categoryCounts.entries())
-    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "en"))
     .slice(0, 5);
 
   const researchStories = articles.filter((a) => a.category === "Research").slice(0, 3);
@@ -55,9 +56,9 @@ export function TrendingTopics({
       </div>
 
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        <div>
+        <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-            <Tag className="h-3.5 w-3.5 text-[var(--accent-blue)]" aria-hidden="true" />
+            <Tag className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
             <span>Trending Topics</span>
           </h3>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
@@ -66,10 +67,10 @@ export function TrendingTopics({
                 key={tag}
                 type="button"
                 onClick={() => onSelectQuery(tag)}
-                className="inline-flex min-h-8 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-2.5 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] cursor-pointer"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-3 py-1 text-xs font-medium text-[var(--fg-secondary)] hover:border-[var(--accent)] hover:text-[var(--fg)] cursor-pointer sm:min-h-9 sm:px-2.5"
               >
-                <span>{tag}</span>
-                <span className="tabular-nums font-mono text-[11px] text-[var(--fg-muted)]">
+                <span className="break-words">{tag}</span>
+                <span className="tabular-nums shrink-0 font-mono text-[11px] text-[var(--fg-muted)]">
                   {count}
                 </span>
               </button>
@@ -77,21 +78,21 @@ export function TrendingTopics({
           </div>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-            <Layers className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+            <Layers className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
             <span>Topic Distribution</span>
           </h3>
-          <ul className="mt-2.5 space-y-1.5 text-sm">
+          <ul className="mt-2.5 space-y-1 text-sm">
             {topCategories.map(([cat, count]) => (
               <li key={cat}>
                 <button
                   type="button"
                   onClick={() => onSelectCategory(cat)}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)] cursor-pointer"
+                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)] cursor-pointer sm:min-h-9"
                 >
-                  <span>{cat}</span>
-                  <span className="tabular-nums font-mono text-xs text-[var(--fg-muted)]">
+                  <span className="truncate">{cat}</span>
+                  <span className="tabular-nums shrink-0 font-mono text-xs text-[var(--fg-muted)]">
                     {count}
                   </span>
                 </button>
@@ -100,21 +101,21 @@ export function TrendingTopics({
           </ul>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-            <Newspaper className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+            <Newspaper className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
             <span>Active Publishers</span>
           </h3>
-          <ul className="mt-2.5 space-y-1.5 text-sm">
+          <ul className="mt-2.5 space-y-1 text-sm">
             {topPublishers.map(([name, count]) => (
               <li key={name}>
                 <button
                   type="button"
                   onClick={() => onSelectQuery(name)}
-                  className="flex w-full items-center justify-between rounded-lg px-2 py-1 text-left text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)] cursor-pointer"
+                  className="flex min-h-11 w-full min-w-0 items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--fg)] cursor-pointer sm:min-h-9"
                 >
                   <span className="truncate">{name}</span>
-                  <span className="tabular-nums font-mono text-xs text-[var(--fg-muted)]">
+                  <span className="tabular-nums shrink-0 font-mono text-xs text-[var(--fg-muted)]">
                     {count}
                   </span>
                 </button>
@@ -123,22 +124,21 @@ export function TrendingTopics({
           </ul>
         </div>
 
-        <div>
+        <div className="min-w-0">
           <h3 className="flex items-center gap-1.5 text-xs font-semibold text-[var(--fg-secondary)]">
-            <FlaskConical className="h-3.5 w-3.5 text-[var(--accent-blue)]" aria-hidden="true" />
+            <FlaskConical className="h-3.5 w-3.5 shrink-0 text-[var(--accent-blue)]" aria-hidden="true" />
             <span>Research Highlights</span>
           </h3>
           {researchStories.length > 0 ? (
-            <ul className="mt-2.5 space-y-2 text-sm">
+            <ul className="mt-2.5 space-y-1 text-sm">
               {researchStories.map((story) => (
                 <li key={story.id}>
-                  <button
-                    type="button"
-                    onClick={() => onSelectCategory("Research")}
-                    className="line-clamp-2 text-left text-xs leading-relaxed text-[var(--fg-secondary)] hover:text-[var(--accent-strong)] cursor-pointer"
+                  <Link
+                    href={`/article/${story.slug}`}
+                    className="flex min-h-11 items-center rounded-lg px-2 py-1.5 text-xs leading-relaxed text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)] hover:text-[var(--accent-strong)] sm:min-h-0 sm:px-0 sm:py-1 sm:hover:bg-transparent"
                   >
-                    {story.headline}
-                  </button>
+                    <span className="line-clamp-2 break-words">{story.headline}</span>
+                  </Link>
                 </li>
               ))}
             </ul>

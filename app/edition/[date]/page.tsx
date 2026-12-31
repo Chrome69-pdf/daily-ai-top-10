@@ -175,23 +175,26 @@ export default async function EditionDatePage({ params }: EditionPageProps) {
         dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
 
-      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-4 text-sm font-medium">
+      <nav aria-label="Breadcrumb" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm font-medium">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-[var(--accent-strong)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-[var(--accent-strong)] hover:underline sm:min-h-0"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Back to Today&apos;s Top 10</span>
         </Link>
         <span aria-hidden="true" className="text-[var(--border-strong)]">
           /
         </span>
-        <Link href="/archive" className="text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline">
+        <Link
+          href="/archive"
+          className="inline-flex min-h-11 items-center text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline sm:min-h-0"
+        >
           Edition Archive
         </Link>
       </nav>
 
-      <HeroSection edition={edition} isStale={false} />
+      <HeroSection edition={edition} isStale={false} heading={`AI Briefing — ${edition.date}`} />
 
       <div className="mt-6">
         <ShareBar

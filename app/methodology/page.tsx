@@ -50,9 +50,9 @@ export default function MethodologyPage() {
       <nav aria-label="Breadcrumb" className="mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Back to Today&apos;s Top 10</span>
         </Link>
       </nav>
@@ -89,13 +89,13 @@ export default function MethodologyPage() {
             <code className="font-mono text-xs">30 0 * * *</code> UTC).
           </p>
           <ul className="mt-4 space-y-2 text-sm text-[var(--fg-secondary)]">
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 px-4 py-3">
+            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
               <strong className="font-semibold text-[var(--fg)]">Adaptive recency window:</strong>{" "}
               Fetches up to 168 hours of RSS items once, then selects the tightest
               window (<code className="font-mono text-xs">36h → 72h → 168h</code>) that
               satisfies minimum volume and publisher diversity.
             </li>
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 px-4 py-3">
+            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
               <strong className="font-semibold text-[var(--fg)]">Atomic publication gate:</strong>{" "}
               A new run is only promoted to the homepage if it contains at least{" "}
               <span className="tabular-nums font-mono">5</span> valid stories across{" "}
@@ -120,7 +120,7 @@ export default function MethodologyPage() {
             announcement are collapsed conservatively to avoid false merges:
           </p>
           <ol className="mt-4 space-y-3 text-sm text-[var(--fg-secondary)]">
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <span className="font-mono text-xs font-semibold text-[var(--accent-strong)]">
                 Tier 1 · Canonical URL
               </span>
@@ -129,7 +129,7 @@ export default function MethodologyPage() {
                 canonical URLs merge immediately, keeping the highest-priority source.
               </p>
             </li>
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <span className="font-mono text-xs font-semibold text-[var(--accent-strong)]">
                 Tier 2 · Normalized Headline Tokenization
               </span>
@@ -145,7 +145,7 @@ export default function MethodologyPage() {
                 <code className="font-mono text-xs">v5</code>.
               </p>
             </li>
-            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <span className="font-mono text-xs font-semibold text-[var(--accent-strong)]">
                 Tier 3 · Conservative Event Clustering
               </span>
@@ -180,9 +180,17 @@ export default function MethodologyPage() {
             weighted dimensions:
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-xl border border-[var(--border)]">
+          <p className="mt-4 text-xs text-[var(--fg-muted)] sm:hidden">
+            Scroll horizontally to view all columns.
+          </p>
+          <div
+            role="region"
+            aria-label="Ranking weights and signals table"
+            tabIndex={0}
+            className="mt-2 overflow-x-auto rounded-xl border border-[var(--border)] sm:mt-5"
+          >
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-elevated)]/70 text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-elevated-soft)] text-xs uppercase tracking-wider text-[var(--fg-muted)]">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Dimension
@@ -197,7 +205,7 @@ export default function MethodologyPage() {
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
                 {RANKING_DIMENSIONS.map((row) => (
-                  <tr key={row.dimension} className="hover:bg-[var(--surface-hover)]/40">
+                  <tr key={row.dimension} className="hover:bg-[var(--surface-hover-soft)]">
                     <td className="px-4 py-3 font-medium text-[var(--fg)] whitespace-nowrap">
                       {row.dimension}
                     </td>
@@ -213,7 +221,7 @@ export default function MethodologyPage() {
             </table>
           </div>
 
-          <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/60 p-4 text-sm text-[var(--fg-secondary)]">
+          <div className="mt-5 rounded-xl border border-[var(--border)] bg-[var(--surface-elevated-soft)] p-4 text-sm text-[var(--fg-secondary)]">
             <strong className="font-semibold text-[var(--fg)]">
               Publisher &amp; Category Diversity Caps:
             </strong>{" "}
@@ -240,7 +248,7 @@ export default function MethodologyPage() {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <span className="inline-flex rounded-md bg-[var(--accent-soft)] px-2 py-0.5 text-xs font-semibold text-[var(--accent-strong)]">
                 AI Summary Mode
               </span>
@@ -258,7 +266,7 @@ export default function MethodologyPage() {
               </p>
             </div>
 
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <span className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface-elevated)] px-2 py-0.5 text-xs font-semibold text-[var(--fg-secondary)]">
                 Honest Extractive Fallback
               </span>

@@ -22,7 +22,7 @@ export function EmptyState({
         <button
           type="button"
           onClick={onAction}
-          className="mt-4 inline-flex min-h-10 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-4 text-sm font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface-hover)] cursor-pointer"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg border border-[var(--border-strong)] bg-[var(--surface-elevated)] px-4 text-sm font-medium text-[var(--fg)] transition-colors hover:bg-[var(--surface-hover)] cursor-pointer"
         >
           {actionLabel}
         </button>

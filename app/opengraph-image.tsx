@@ -7,6 +7,8 @@ export const size = {
 
 export const contentType = "image/png";
 
+export const alt = "Daily AI Top 10 — Curated AI news briefing";
+
 export default function OpenGraphImage() {
   return new ImageResponse(
     (

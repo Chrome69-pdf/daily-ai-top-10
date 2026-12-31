@@ -34,10 +34,10 @@ export function PreviousEditions({
 
         <Link
           href="/archive"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
         >
           <span>Open full archive</span>
-          <ArrowRight className="h-4 w-4" aria-hidden="true" />
+          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
         </Link>
       </div>
 
@@ -45,22 +45,22 @@ export function PreviousEditions({
         {displayList.map((edition) => (
           <article
             key={edition.date}
-            className="flex flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-elevated)]/45 p-4 transition-colors hover:border-[var(--border-strong)]"
+            className="flex min-w-0 flex-col justify-between rounded-xl border border-[var(--border)] bg-[var(--surface-elevated-subtle)] p-4 transition-colors hover:border-[var(--border-strong)]"
           >
-            <div>
-              <div className="flex items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--fg-muted)]">
                 <span className="inline-flex items-center gap-1.5 font-medium text-[var(--fg-secondary)]">
-                  <Calendar className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                  <Calendar className="h-3.5 w-3.5 shrink-0 text-[var(--accent)]" aria-hidden="true" />
                   <time dateTime={edition.date} className="tabular-nums font-mono">
                     {edition.date}
                   </time>
                 </span>
-                <span className="tabular-nums font-mono">
+                <span className="tabular-nums shrink-0 font-mono">
                   {edition.articleCount} stories
                 </span>
               </div>
 
-              <h3 className="mt-2.5 text-sm font-semibold leading-snug text-[var(--fg)]">
+              <h3 className="mt-2.5 break-words text-sm font-semibold leading-snug text-[var(--fg)]">
                 <Link
                   href={`/article/${edition.featuredSlug}`}
                   className="line-clamp-2 hover:text-[var(--accent-strong)] hover:underline"
@@ -70,20 +70,20 @@ export function PreviousEditions({
               </h3>
             </div>
 
-            <div className="mt-3 flex items-center justify-between gap-2 border-t border-[var(--border)] pt-2.5 text-xs">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[var(--border)] pt-2.5 text-xs">
               <span className="min-w-0 truncate text-[var(--fg-muted)]">
                 {edition.featuredPublisher}
               </span>
-              <div className="flex shrink-0 items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-3 sm:gap-2.5">
                 <Link
                   href={`/edition/${encodeURIComponent(edition.date)}`}
-                  className="font-medium text-[var(--accent-strong)] hover:underline"
+                  className="inline-flex min-h-11 items-center font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
                 >
                   Open edition
                 </Link>
                 <Link
                   href={`/archive?date=${encodeURIComponent(edition.date)}`}
-                  className="font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline"
+                  className="inline-flex min-h-11 items-center font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)] hover:underline sm:min-h-0"
                 >
                   Browse
                 </Link>

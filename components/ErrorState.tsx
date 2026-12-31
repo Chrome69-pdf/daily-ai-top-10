@@ -12,9 +12,9 @@ export function ErrorState({
   return (
     <section
       role="alert"
-      className="rounded-2xl border border-[var(--danger)]/35 bg-[var(--surface)] p-8 text-center"
+      className="rounded-2xl border border-[var(--danger-border)] bg-[var(--surface)] p-8 text-center"
     >
-      <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--danger)]/10 text-[var(--danger)]">
+      <div className="mx-auto mb-3 inline-flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--danger-soft)] text-[var(--danger)]">
         <AlertCircle className="h-5 w-5" aria-hidden="true" />
       </div>
       <h2 className="text-lg font-semibold text-[var(--fg)]">{title}</h2>
@@ -23,7 +23,7 @@ export function ErrorState({
         <button
           type="button"
           onClick={onRetry}
-          className="mt-4 inline-flex min-h-10 items-center rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 cursor-pointer"
+          className="mt-4 inline-flex min-h-11 items-center rounded-lg bg-[var(--accent)] px-4 text-sm font-medium text-white transition-opacity hover:opacity-90 cursor-pointer"
         >
           Try again
         </button>

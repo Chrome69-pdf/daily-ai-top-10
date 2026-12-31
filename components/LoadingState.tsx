@@ -3,7 +3,7 @@ export function LoadingState({ label = "Loading today's AI briefing..." }: { lab
     <div
       role="status"
       aria-live="polite"
-      className="mx-auto max-w-6xl space-y-6 px-4 py-10 sm:px-6"
+      className="mx-auto max-w-6xl space-y-6 py-10"
     >
       <p className="sr-only">{label}</p>
       <div className="h-48 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--surface)]" />

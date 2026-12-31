@@ -27,7 +27,7 @@ export function CategoryFilter({
         type="button"
         onClick={() => onSelect("All")}
         aria-pressed={selected === "All"}
-        className={`inline-flex min-h-9 items-center rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+        className={`inline-flex min-h-11 items-center rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
           selected === "All"
             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
             : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
@@ -45,7 +45,7 @@ export function CategoryFilter({
             type="button"
             onClick={() => onSelect(category)}
             aria-pressed={isActive}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+            className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer sm:min-h-9 ${
               isActive
                 ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
                 : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"
@@ -65,7 +65,7 @@ export function CategoryFilter({
         type="button"
         onClick={() => onSelect("Saved")}
         aria-pressed={selected === "Saved"}
-        className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
+        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium transition-colors cursor-pointer ${
           selected === "Saved"
             ? "border-[var(--accent)] bg-[var(--accent-soft)] text-[var(--accent-strong)]"
             : "border-[var(--border)] bg-[var(--surface)] text-[var(--fg-secondary)] hover:bg-[var(--surface-hover)]"

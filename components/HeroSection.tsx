@@ -5,9 +5,11 @@ import { FeaturedArticle } from "./FeaturedArticle";
 export function HeroSection({
   edition,
   isStale = false,
+  heading = "Today's AI Briefing",
 }: {
   edition: PublicEdition;
   isStale?: boolean;
+  heading?: string;
 }) {
   const leadStory = edition.articles[0];
 
@@ -24,9 +26,9 @@ export function HeroSection({
         <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
           <h1
             id="edition-heading"
-            className="font-editorial text-3xl font-semibold tracking-tight text-[var(--fg)] sm:text-4xl lg:text-[2.75rem]"
+            className="font-editorial min-w-0 break-words text-3xl font-semibold tracking-tight text-[var(--fg)] sm:text-4xl lg:text-[2.75rem]"
           >
-            Today&apos;s AI Briefing
+            {heading}
           </h1>
 
           <p className="text-xs font-medium text-[var(--fg-muted)]">

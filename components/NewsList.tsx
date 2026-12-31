@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { extractCompaniesAndModels } from "@/lib/news/entities";
 import type { Article, ArticleCategory } from "@/types/article";
 import { ARTICLE_CATEGORIES } from "@/types/article";
@@ -73,36 +73,109 @@ function parseCategoryParam(raw: string | null): CategorySelection {
 }
 
 export function NewsList({ articles }: { articles: Article[] }) {
-  const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const searchKey = searchParams.toString();
 
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
   const [selectedCategory, setSelectedCategory] = useState<CategorySelection>(() =>
     parseCategoryParam(searchParams.get("category"))
   );
+  const [prevSearchKey, setPrevSearchKey] = useState(searchKey);
+  const [lastWrittenKey, setLastWrittenKey] = useState<string | null>(searchKey);
+  const syncTimerRef = useRef<number | null>(null);
+
+  if (searchKey !== prevSearchKey) {
+    setPrevSearchKey(searchKey);
+    if (searchKey !== lastWrittenKey) {
+      setQuery(searchParams.get("q") ?? "");
+      setSelectedCategory(parseCategoryParam(searchParams.get("category")));
+      setLastWrittenKey(searchKey);
+    }
+  }
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+        syncTimerRef.current = null;
+      }
+      const params = new URLSearchParams(window.location.search);
+      const qs = params.toString();
+      setQuery(params.get("q") ?? "");
+      setSelectedCategory(parseCategoryParam(params.get("category")));
+      setPrevSearchKey(qs);
+      setLastWrittenKey(qs);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      if (syncTimerRef.current !== null) {
+        window.clearTimeout(syncTimerRef.current);
+      }
+    };
+  }, []);
+
   const savedIds = useSyncExternalStore(
     subscribeBookmarks,
     readBookmarksSnapshot,
     () => EMPTY_BOOKMARKS
   );
 
-  function updateUrlParams(nextQuery: string, nextCategory: CategorySelection) {
+  function buildSearchKey(nextQuery: string, nextCategory: CategorySelection): string {
     const params = new URLSearchParams();
     if (nextQuery.trim()) params.set("q", nextQuery.trim());
     if (nextCategory !== "All") params.set("category", nextCategory);
-    const qs = params.toString();
-    router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+    return params.toString();
   }
 
-  function handleQueryChange(nextQuery: string) {
+  function replaceUrl(qs: string) {
+    if (typeof window === "undefined") return;
+    setLastWrittenKey(qs);
+    const nextUrl = qs ? `${pathname}?${qs}` : pathname;
+    window.history.replaceState(null, "", nextUrl);
+  }
+
+  function updateUrlParams(
+    nextQuery: string,
+    nextCategory: CategorySelection,
+    debounce = false
+  ) {
+    if (syncTimerRef.current !== null) {
+      window.clearTimeout(syncTimerRef.current);
+      syncTimerRef.current = null;
+    }
+    const qs = buildSearchKey(nextQuery, nextCategory);
+    if (debounce && typeof window !== "undefined") {
+      syncTimerRef.current = window.setTimeout(() => {
+        syncTimerRef.current = null;
+        replaceUrl(qs);
+      }, 250);
+    } else {
+      replaceUrl(qs);
+    }
+  }
+
+  function scrollToResults() {
+    if (typeof document === "undefined") return;
+    const el = document.getElementById("ranked-stories-heading");
+    if (!el) return;
+    const reduced =
+      typeof window !== "undefined" &&
+      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    el.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  }
+
+  function handleQueryChange(nextQuery: string, options?: { scroll?: boolean; immediate?: boolean }) {
     setQuery(nextQuery);
-    updateUrlParams(nextQuery, selectedCategory);
+    updateUrlParams(nextQuery, selectedCategory, !options?.immediate);
+    if (options?.scroll) scrollToResults();
   }
 
-  function handleCategoryChange(nextCategory: CategorySelection) {
+  function handleCategoryChange(nextCategory: CategorySelection, options?: { scroll?: boolean }) {
     setSelectedCategory(nextCategory);
-    updateUrlParams(query, nextCategory);
+    updateUrlParams(query, nextCategory, false);
+    if (options?.scroll) scrollToResults();
   }
 
   function handleToggleBookmark(id: string) {
@@ -197,13 +270,13 @@ export function NewsList({ articles }: { articles: Article[] }) {
           </span>
         </div>
 
-        <SearchBar value={query} onChange={handleQueryChange} />
+        <SearchBar value={query} onChange={(next) => handleQueryChange(next)} />
 
         <CategoryFilter
           selected={selectedCategory}
           counts={categoryCounts}
           savedCount={savedInEditionCount}
-          onSelect={handleCategoryChange}
+          onSelect={(cat) => handleCategoryChange(cat)}
         />
       </div>
 
@@ -211,7 +284,7 @@ export function NewsList({ articles }: { articles: Article[] }) {
         filteredArticles.length > 0 ? (
           <ol className="grid gap-5 md:grid-cols-2">
             {filteredArticles.map((article) => (
-              <li key={article.id} className="flex">
+              <li key={article.id} className="flex min-w-0">
                 <NewsCard
                   article={article}
                   variant="briefing"
@@ -233,7 +306,7 @@ export function NewsList({ articles }: { articles: Article[] }) {
             onAction={() => {
               setQuery("");
               setSelectedCategory("All");
-              updateUrlParams("", "All");
+              updateUrlParams("", "All", false);
             }}
           />
         )
@@ -247,7 +320,7 @@ export function NewsList({ articles }: { articles: Article[] }) {
               }`}
             >
               {topBriefings.map((article) => (
-                <li key={article.id} className="flex">
+                <li key={article.id} className="flex min-w-0">
                   <NewsCard
                     article={article}
                     variant="briefing"
@@ -269,7 +342,7 @@ export function NewsList({ articles }: { articles: Article[] }) {
                 className="grid gap-x-10 md:grid-cols-2"
               >
                 {digestItems.map((article) => (
-                  <li key={article.id} className="flex">
+                  <li key={article.id} className="flex min-w-0">
                     <NewsCard
                       article={article}
                       variant="digest"
@@ -287,13 +360,19 @@ export function NewsList({ articles }: { articles: Article[] }) {
       <div className="space-y-6 pt-2">
         <CompaniesModelsSection
           entities={entities}
-          onSelectEntity={(name) => handleQueryChange(name)}
+          onSelectEntity={(name) =>
+            handleQueryChange(name, { scroll: true, immediate: true })
+          }
         />
 
         <TrendingTopics
           articles={articles}
-          onSelectQuery={handleQueryChange}
-          onSelectCategory={handleCategoryChange}
+          onSelectQuery={(next) =>
+            handleQueryChange(next, { scroll: true, immediate: true })
+          }
+          onSelectCategory={(cat) =>
+            handleCategoryChange(cat, { scroll: true })
+          }
         />
       </div>
     </section>

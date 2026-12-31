@@ -22,9 +22,9 @@ export default function AboutPage() {
       <nav aria-label="Breadcrumb" className="mb-6">
         <Link
           href="/"
-          className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline"
+          className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
         >
-          <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+          <ArrowLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
           <span>Back to Today&apos;s Top 10</span>
         </Link>
       </nav>
@@ -53,14 +53,14 @@ export default function AboutPage() {
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <h3 className="text-sm font-semibold text-[var(--fg)]">Zero Ads &amp; Zero Paywalls</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
                 No sponsored placements, affiliate links, ad networks, or login walls.
                 Every edition and archive page is freely accessible.
               </p>
             </div>
-            <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)]/50 p-4">
+            <div className="min-w-0 rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] p-4">
               <h3 className="text-sm font-semibold text-[var(--fg)]">Zero Personal Tracking</h3>
               <p className="mt-1.5 text-sm leading-relaxed text-[var(--fg-secondary)]">
                 No user accounts, tracking cookies, or third-party analytics scripts.
@@ -106,9 +106,17 @@ export default function AboutPage() {
             pages or bypass publisher access controls.
           </p>
 
-          <div className="mt-5 overflow-x-auto rounded-xl border border-[var(--border)]">
+          <p className="mt-4 text-xs text-[var(--fg-muted)] sm:hidden">
+            Scroll horizontally to view all columns.
+          </p>
+          <div
+            role="region"
+            aria-label="Verified RSS sources table"
+            tabIndex={0}
+            className="mt-2 overflow-x-auto rounded-xl border border-[var(--border)] sm:mt-5"
+          >
             <table className="w-full border-collapse text-left text-sm">
-              <thead className="border-b border-[var(--border)] bg-[var(--surface-elevated)]/70 text-xs uppercase tracking-wider text-[var(--fg-muted)]">
+              <thead className="border-b border-[var(--border)] bg-[var(--surface-elevated-soft)] text-xs uppercase tracking-wider text-[var(--fg-muted)]">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">
                     Publisher
@@ -131,7 +139,7 @@ export default function AboutPage() {
                 {DEFAULT_FEED_SOURCES.map((source) => {
                   const safeFeedHref = extractSafeHref(source.feedUrl);
                   return (
-                    <tr key={source.id} className="hover:bg-[var(--surface-hover)]/40">
+                    <tr key={source.id} className="hover:bg-[var(--surface-hover-soft)]">
                       <td className="px-4 py-3 font-medium text-[var(--fg)]">
                         {source.name}
                       </td>

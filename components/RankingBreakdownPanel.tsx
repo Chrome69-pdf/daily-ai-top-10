@@ -44,23 +44,23 @@ export function RankingBreakdownPanel({
   return (
     <details
       open={defaultOpen}
-      className="group rounded-xl bg-[var(--surface-elevated)]/65 text-xs"
+      className="group min-w-0 rounded-xl bg-[var(--surface-elevated-soft)] text-xs"
     >
-      <summary className="flex min-h-9 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)]">
-        <span className="inline-flex items-center gap-1.5">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 px-3 py-2 font-medium text-[var(--fg-secondary)] hover:text-[var(--fg)]">
+        <span className="inline-flex min-w-0 items-center gap-1.5">
           <ChevronRight
-            className="h-3.5 w-3.5 text-[var(--accent)] transition-transform group-open:rotate-90"
+            className="h-3.5 w-3.5 shrink-0 text-[var(--accent)] transition-transform group-open:rotate-90"
             aria-hidden="true"
           />
-          <span>Why ranked #{rank}</span>
+          <span className="break-words">Why ranked #{rank}</span>
         </span>
-        <span className="tabular-nums font-mono text-[11px] font-semibold text-[var(--accent-strong)]">
+        <span className="tabular-nums shrink-0 font-mono text-[11px] font-semibold text-[var(--accent-strong)]">
           {breakdown.totalScore} / 100
         </span>
       </summary>
 
       <div className="space-y-3 border-t border-[var(--border)] px-3 py-3 text-[var(--fg-secondary)]">
-        <p className="leading-relaxed text-[var(--fg-muted)]">{breakdown.explanation}</p>
+        <p className="break-words leading-relaxed text-[var(--fg-muted)]">{breakdown.explanation}</p>
 
         <div className="space-y-2">
           {dimensions.map((dim) => (
@@ -97,7 +97,7 @@ export function RankingBreakdownPanel({
                       href={href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center rounded-md bg-[var(--surface)] px-2 py-0.5 text-[11px] text-[var(--accent-strong)] hover:underline"
+                      className="inline-flex min-h-11 items-center rounded-md bg-[var(--surface)] px-2.5 py-1 text-[11px] text-[var(--accent-strong)] hover:underline sm:min-h-0 sm:px-2 sm:py-0.5"
                     >
                       {source.name}
                     </a>
