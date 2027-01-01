@@ -48,7 +48,7 @@ export function buildEditionJsonLd(
     name: "Daily AI Top 10",
     url: `${normalizedBase}/`,
     description:
-      "Automated AI news intelligence briefing with 3-tier deduplication and explainable rankings.",
+      "AI news for developers with 3-tier deduplication and explainable rankings, updated 3x daily IST.",
   };
 
   if (isRoot || pagePath === "/archive") {

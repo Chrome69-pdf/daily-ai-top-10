@@ -24,7 +24,7 @@ export default async function ArticleOpenGraphImage({
   const title = rawTitle.length > 140 ? `${rawTitle.slice(0, 137)}...` : rawTitle;
   const subtitle = article
     ? `${article.publisher} · Rank #${article.rank} · ${article.category}`
-    : "Explainable AI news rankings, refreshed every 6 hours IST";
+    : "Explainable AI news rankings, updated 3x daily IST";
   const editionBadge = article ? `Edition ${article.editionDate}` : "AI News Briefing";
 
   return new ImageResponse(
@@ -91,7 +91,7 @@ export default async function ArticleOpenGraphImage({
           <span>•</span>
           <span>Source-Attributed</span>
           <span>•</span>
-          <span>Refreshed Every 6h IST</span>
+          <span>Updated 3x Daily IST</span>
         </div>
       </div>
     ),

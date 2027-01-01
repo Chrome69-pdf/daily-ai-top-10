@@ -3,7 +3,7 @@ import type { PublicEdition } from "@/types/edition";
 
 const CHANNEL_TITLE = "Daily AI Top 10";
 const CHANNEL_DESCRIPTION =
-  "An AI-powered news intelligence platform curating, deduplicating, summarizing, and transparently ranking the 10 most important AI stories every day.";
+  "AI news for developers: deduplicated, ranked, and summarized from each feed's excerpt, updated 3x daily IST.";
 
 /**
  * Strips XML 1.0 illegal control characters and escapes XML special characters.
