@@ -259,12 +259,28 @@ export async function analyzeCandidate(
 
     const parsed = aiAnalysisOutputSchema.safeParse(result.output);
     if (!parsed.success) {
+      console.warn(
+        "[ai/summarizer] invalid_output",
+        JSON.stringify({
+          model: resolved.modelId,
+          publisher: candidate.publisher,
+          issueCount: parsed.error.issues.length,
+        })
+      );
       return buildExtractiveAnalysis(candidate);
     }
 
     const validated: AIAnalysisOutput = parsed.data;
     if (options.storage) {
-      await writeAiAnalysisCache(cacheHash, validated, options.storage).catch(() => undefined);
+      await writeAiAnalysisCache(cacheHash, validated, options.storage).catch((cacheError) => {
+        console.warn(
+          "[ai/summarizer] cache_write_failed",
+          JSON.stringify({
+            errorName: cacheError instanceof Error ? cacheError.name : "UnknownError",
+            publisher: candidate.publisher,
+          })
+        );
+      });
     }
 
     return {
@@ -281,8 +297,16 @@ export async function analyzeCandidate(
         broaderInterest: clampScore(validated.broaderInterestScore),
       },
     };
-  } catch {
+  } catch (error) {
     // Graceful degradation on rate limit, timeout, or provider outage.
+    console.warn(
+      "[ai/summarizer] fallback_to_extractive",
+      JSON.stringify({
+        model: resolved.modelId,
+        publisher: candidate.publisher,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      })
+    );
     return buildExtractiveAnalysis(candidate);
   }
 }

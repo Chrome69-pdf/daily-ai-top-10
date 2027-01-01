@@ -155,10 +155,11 @@ describe("11h stale threshold and /api/health", () => {
   });
 
   it("returns HTTP 200 when fresh and HTTP 503 when stale", async () => {
-    const tmpDir = await mkdtemp(path.join(os.tmpdir(), "daily-ai-health-"));
+    const freshDir = await mkdtemp(path.join(os.tmpdir(), "daily-ai-health-fresh-"));
+    const staleDir = await mkdtemp(path.join(os.tmpdir(), "daily-ai-health-stale-"));
     try {
-      const adapter = new LocalFileStorageAdapter(tmpDir);
-      mockStorageState.adapter = adapter;
+      const freshAdapter = new LocalFileStorageAdapter(freshDir);
+      const staleAdapter = new LocalFileStorageAdapter(staleDir);
 
       const articles = [
         makeArticle(1, "OpenAI News"),
@@ -169,22 +170,25 @@ describe("11h stale threshold and /api/health", () => {
       ];
 
       // Fresh edition (2h old) -> 200 OK
+      mockStorageState.adapter = freshAdapter;
       const freshTime = new Date(Date.now() - 2 * 3_600_000).toISOString();
-      await publishEdition(makeEdition(articles, freshTime, "run-fresh"), {}, adapter);
+      await publishEdition(makeEdition(articles, freshTime, "run-fresh"), {}, freshAdapter);
       const freshRes = await healthGET();
       expect(freshRes.status).toBe(200);
       const freshJson = await freshRes.json();
       expect(freshJson.status).toBe("ok");
 
-      // Stale edition (12h old) -> 503 Service Unavailable
+      // Stale edition (12h old) in separate store -> 503 Service Unavailable
+      mockStorageState.adapter = staleAdapter;
       const staleTime = new Date(Date.now() - 12 * 3_600_000).toISOString();
-      await publishEdition(makeEdition(articles, staleTime, "run-stale"), {}, adapter);
+      await publishEdition(makeEdition(articles, staleTime, "run-stale"), {}, staleAdapter);
       const staleRes = await healthGET();
       expect(staleRes.status).toBe(503);
       const staleJson = await staleRes.json();
       expect(staleJson.status).toBe("stale");
     } finally {
-      await rm(tmpDir, { recursive: true, force: true });
+      await rm(freshDir, { recursive: true, force: true });
+      await rm(staleDir, { recursive: true, force: true });
     }
   });
 });

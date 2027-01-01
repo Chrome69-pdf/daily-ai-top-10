@@ -15,6 +15,7 @@ export type DailyPipelineOptions = {
   sources?: FeedSource[];
   storage?: StorageAdapter;
   nowMs?: number;
+  executionId?: string;
   parseFeed?: FetchFeedsOptions["parseFeed"];
   modelOverride?: { model: LanguageModel; modelId: string } | null;
   publishOptions?: PublishOptions;
@@ -22,6 +23,7 @@ export type DailyPipelineOptions = {
 };
 
 export type DailyPipelineResult = {
+  executionId: string;
   published: boolean;
   reason?: string;
   date: string;
@@ -75,6 +77,7 @@ export async function runDailyPipeline(
 ): Promise<DailyPipelineResult> {
   const startedAt = Date.now();
   const nowMs = options.nowMs ?? Date.now();
+  const executionId = options.executionId ?? randomUUID();
   const editionDate = formatIstDate(nowMs);
   const storage = options.storage ?? getDefaultStorageAdapter();
   const minArticles = options.publishOptions?.minArticles ?? 5;
@@ -92,6 +95,23 @@ export async function runDailyPipeline(
     globalBudgetMs: 18_000,
     parseFeed: options.parseFeed,
   });
+
+  const failedFeedsList = fetchResult.statistics.feeds.filter((f) => !f.ok);
+  if (failedFeedsList.length > 0) {
+    console.warn(
+      "[pipeline] feed_failures",
+      JSON.stringify({
+        executionId,
+        failedCount: failedFeedsList.length,
+        totalFeeds: fetchResult.statistics.totalFeeds,
+        feeds: failedFeedsList.map((f) => ({
+          source: f.source,
+          errorCode: f.errorCode ?? "FETCH_FAILED",
+          durationMs: f.durationMs,
+        })),
+      })
+    );
+  }
 
   let recencyWindowHours = 36;
   let scopedFiltered = fetchResult.filtered;
@@ -143,7 +163,7 @@ export async function runDailyPipeline(
     aiBatch.extractiveFallbackCount
   );
 
-  const runId = `${editionDate}-${randomUUID().slice(0, 8)}`;
+  const runId = `${editionDate}-${executionId.replace(/[^a-zA-Z0-9]/g, "").slice(0, 8)}`;
   const durationMs = Date.now() - startedAt;
 
   const record: EditionRecord = {
@@ -180,6 +200,7 @@ export async function runDailyPipeline(
   try {
     await publishEdition(record, { minArticles, minPublishers }, storage);
     return {
+      executionId,
       published: true,
       date: editionDate,
       status,
@@ -193,9 +214,20 @@ export async function runDailyPipeline(
       durationMs: Date.now() - startedAt,
     };
   } catch (error) {
+    const reason = error instanceof Error ? error.message : "Publication gate failed";
+    console.warn(
+      "[pipeline] publish_skipped",
+      JSON.stringify({
+        executionId,
+        date: editionDate,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+        reason,
+      })
+    );
     return {
+      executionId,
       published: false,
-      reason: error instanceof Error ? error.message : "Publication gate failed",
+      reason,
       date: editionDate,
       status: "degraded",
       fetched: fetchResult.statistics.totalFetched,

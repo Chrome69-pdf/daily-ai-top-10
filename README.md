@@ -1,6 +1,6 @@
 # Daily AI Top 10
 
-An open-source AI news site for developers that collects AI coverage from 15 RSS/Atom feeds, removes duplicate reporting across publishers, generates summaries from each feed's excerpt with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud 3 times a day IST (7:07 AM, 2:07 PM, and 10:07 PM IST).
+An open-source AI news site for developers that collects AI coverage from 15 RSS/Atom feeds, removes duplicate reporting across publishers, generates summaries from each feed's excerpt with AI SDK 7 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud 3 times a day IST (7:07 AM, 2:07 PM, and 10:07 PM IST).
 
 - **Live Demo:** [https://top10ainews.vercel.app/](https://top10ainews.vercel.app/)
 - **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
@@ -26,7 +26,7 @@ An open-source AI news site for developers that collects AI coverage from 15 RSS
 
 - **Hybrid 3x/Day IST Cloud Schedule:** **GitHub Actions** (`.github/workflows/refresh-edition.yml`, `37 1,8,16 * * *` UTC) triggers `/api/cron/daily` three times daily — **7:07 AM IST** (`01:37 UTC` — `37 1 * * *`), **2:07 PM IST** (`08:37 UTC` — `37 8 * * *`), and **10:07 PM IST** (`16:37 UTC` — `37 16 * * *`) — backed by a **Vercel Hobby Cron fallback** (`vercel.json`). This cadence works globally (US West Coast evening/morning, US East Coast evening/midday, Europe morning/evening, India morning/afternoon/night, Asia morning/afternoon) with no late-night IST run.
 - **3-Tier Intelligent Deduplication:** Canonicalizes tracking URLs, compares normalized headlines (preserving short AI tokens like `AI`, `o1`, `o3`, `R1`), and clusters multi-source coverage (`"Covered by N sources"`).
-- **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 6 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
+- **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 7 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
 - **Explainable Ranking Engine:** Transparent 0–100 scoring across 5 weighted dimensions (`30%` Industry Impact, `25%` Technical Significance, `20%` Source Credibility, `15%` Recency, `10%` Broader Interest) with publisher/category diversity caps and per-story *"Why ranked #X"* breakdowns.
 - **Public Editions, Archive & Syndication:** Browse today's briefing, scan recent extra headlines on `/more` (max 30, last 48h, cap 5/source, `Models`/`GPU`/`Security` filters, no AI summaries), inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`) and JSON Feed 1.1 (`/feed.json`).
 - **Security Hardened:** Strict `http:`/`https:` URL validation at both ingestion and render boundaries, constant-time `CRON_SECRET` verification, CSP & security headers, and strict separation of operational metadata from public payloads.
@@ -96,12 +96,12 @@ flowchart LR
     Fetch --> Norm["URL & Date Normalizer + AI Relevance Filter"]
     Norm --> Dedup["3-Tier Deduplicator & Event Clustering"]
     Dedup --> PreRank["Deterministic Pre-Ranker (Top 20)"]
-    PreRank --> AI["AI SDK 6 Summarizer + Cache (fallback: Extractive)"]
+    PreRank --> AI["AI SDK 7 Summarizer + Cache (fallback: Extractive)"]
     AI --> Rank["Explainable Ranker (0-100 + Diversity Caps -> Top 10)"]
     Rank --> Gate{"Publication Gate (>=5 articles, >=3 publishers)"}
     Gate -- "Pass" --> Publish["Immutable Snapshot -> Articles -> Monthly Index -> latest.json"]
     Gate -- "Fail" --> Preserve["Retain Previous Valid latest.json"]
-    Publish --> Revalidate["revalidatePath + revalidateTag"]
+    Publish --> Revalidate["revalidatePath (/, /archive, /more, feeds, sitemap)"]
     Revalidate --> Out["UI (/, /edition/[date], /archive, /article/[slug], /about, /methodology), /feed.xml, /feed.json & /sitemap.xml"]
 ```
 
@@ -135,7 +135,7 @@ Publisher caps (`maxPerPublisher = 3`) and category caps (`maxPerCategory = 4`) 
 
 ## AI Summarization Methodology
 
-- **Structured Output:** Uses AI SDK 6 `generateText` with `Output.object({ schema: aiAnalysisOutputSchema })` validated at runtime via Zod.
+- **Structured Output:** Uses AI SDK 7 `generateText` with `Output.object({ schema: aiAnalysisOutputSchema })` validated at runtime via Zod.
 - **Content-Hash Caching:** Caches validated responses under `news/ai-cache/{sha256(model, promptVersion, canonicalUrl, headline, snippet)}.json`. Fallback outputs are never cached.
 - **Honest Extractive Fallback:** When no AI key is configured or a provider times out/errors, `buildExtractiveAnalysis` extracts grounded sentences from the RSS snippet, marks `generation: "extractive"`, and omits `whyItMatters` and `keyTakeaways` rather than emitting fabricated or canned commentary.
 

@@ -24,6 +24,105 @@ import {
 
 export const LATEST_EDITION_KEY = "news/latest.json";
 export const ARCHIVE_MANIFEST_KEY = "news/index/manifest.json";
+export const CRON_LOCK_KEY = "news/locks/cron-daily.json";
+
+const cronLockSchema = z.object({
+  locked: z.boolean(),
+  executionId: z.string().min(1),
+  acquiredAt: z.string(),
+  expiresAt: z.string(),
+  releasedAt: z.string().optional(),
+});
+
+export type CronLockRecord = z.infer<typeof cronLockSchema>;
+
+export class StaleEditionError extends Error {
+  constructor(attemptedGeneratedAt: string, existingGeneratedAt: string) {
+    super(
+      `Skipped stale edition overwrite (${attemptedGeneratedAt} < ${existingGeneratedAt})`
+    );
+    this.name = "StaleEditionError";
+  }
+}
+
+export async function acquireCronLock(
+  executionId: string,
+  options: { ttlMs?: number; nowMs?: number } = {},
+  storage: StorageAdapter = getDefaultStorageAdapter()
+): Promise<{ acquired: boolean; lockedUntil?: string; holderExecutionId?: string }> {
+  const nowMs = options.nowMs ?? Date.now();
+  const ttlMs = options.ttlMs ?? 10 * 60_000;
+  const existing = await storage.getJsonWithMeta(CRON_LOCK_KEY, cronLockSchema, {
+    bypassCache: true,
+  });
+
+  if (existing?.data.locked) {
+    const expiresMs = Date.parse(existing.data.expiresAt);
+    if (!Number.isNaN(expiresMs) && expiresMs > nowMs) {
+      return {
+        acquired: false,
+        lockedUntil: existing.data.expiresAt,
+        holderExecutionId: existing.data.executionId,
+      };
+    }
+  }
+
+  const nextLock: CronLockRecord = {
+    locked: true,
+    executionId,
+    acquiredAt: new Date(nowMs).toISOString(),
+    expiresAt: new Date(nowMs + ttlMs).toISOString(),
+  };
+
+  try {
+    await storage.putJson(
+      CRON_LOCK_KEY,
+      nextLock,
+      existing
+        ? { allowOverwrite: true, ifMatch: existing.etag, cacheControlMaxAge: 0 }
+        : { allowOverwrite: false, cacheControlMaxAge: 0 }
+    );
+    return { acquired: true, lockedUntil: nextLock.expiresAt };
+  } catch (error) {
+    if (error instanceof StorageConflictError) {
+      return { acquired: false };
+    }
+    throw error;
+  }
+}
+
+export async function releaseCronLock(
+  executionId: string,
+  storage: StorageAdapter = getDefaultStorageAdapter()
+): Promise<void> {
+  const existing = await storage.getJsonWithMeta(CRON_LOCK_KEY, cronLockSchema, {
+    bypassCache: true,
+  });
+  if (!existing || existing.data.executionId !== executionId) {
+    return;
+  }
+
+  const released: CronLockRecord = {
+    locked: false,
+    executionId,
+    acquiredAt: existing.data.acquiredAt,
+    expiresAt: new Date(0).toISOString(),
+    releasedAt: new Date().toISOString(),
+  };
+
+  try {
+    await storage.putJson(CRON_LOCK_KEY, released, {
+      allowOverwrite: true,
+      ifMatch: existing.etag,
+      cacheControlMaxAge: 0,
+    });
+  } catch (error) {
+    if (error instanceof StorageConflictError) {
+      return;
+    }
+    throw error;
+  }
+}
 
 export function editionSnapshotKey(date: string, runId: string): string {
   const safeRunId = runId.replace(/[^a-zA-Z0-9_-]/g, "");
@@ -144,6 +243,17 @@ export async function publishEdition(
     throw new Error(`Edition rejected by publication gate: ${gate.reason}`);
   }
 
+  // Upfront stale-overwrite guard so older runs never touch articles or archive indexes.
+  const currentLatest = await storage.getJson(LATEST_EDITION_KEY, editionRecordSchema, {
+    bypassCache: true,
+  });
+  if (
+    currentLatest &&
+    Date.parse(currentLatest.generatedAt) > Date.parse(validated.generatedAt)
+  ) {
+    throw new StaleEditionError(validated.generatedAt, currentLatest.generatedAt);
+  }
+
   // 1. Immutable run snapshot + fixed per-date key (avoids list() calls when loading by date)
   const snapshotKey = editionSnapshotKey(
     validated.date,
@@ -153,19 +263,30 @@ export async function publishEdition(
     allowOverwrite: false,
     cacheControlMaxAge: IMMUTABLE_CACHE_SECONDS,
   });
-  await storage.putJson(editionByDateKey(validated.date), validated, {
-    allowOverwrite: true,
-    cacheControlMaxAge: MUTABLE_CACHE_SECONDS,
-  });
+  await updateWithOptimisticRetry<EditionRecord>(
+    editionByDateKey(validated.date),
+    editionRecordSchema,
+    (current) => {
+      if (current && Date.parse(current.generatedAt) > Date.parse(validated.generatedAt)) {
+        return current;
+      }
+      return validated;
+    },
+    storage
+  );
 
   // 2. Per-article records for O(1) /article/[slug] lookups.
-  // Skip unchanged blobs to save Blob writes, and never downgrade an AI summary to extractive.
+  // Skip unchanged blobs to save Blob writes, never downgrade AI to extractive,
+  // and never replace a newer article timestamp with an older one.
   await Promise.all(
     validated.articles.map(async (article) => {
       const key = articleBlobKey(article.slug);
       const existing = await storage.getJson(key, articleSchema);
       if (existing) {
         if (existing.generation === "ai" && article.generation !== "ai") {
+          return;
+        }
+        if (Date.parse(existing.publishedAt) > Date.parse(article.publishedAt)) {
           return;
         }
         if (JSON.stringify(existing) === JSON.stringify(article)) {
@@ -213,11 +334,18 @@ export async function publishEdition(
     storage
   );
 
-  // 4. Promote latest.json LAST
-  await storage.putJson(LATEST_EDITION_KEY, validated, {
-    allowOverwrite: true,
-    cacheControlMaxAge: MUTABLE_CACHE_SECONDS,
-  });
+  // 4. Promote latest.json LAST with optimistic concurrency and stale-overwrite guard
+  await updateWithOptimisticRetry<EditionRecord>(
+    LATEST_EDITION_KEY,
+    editionRecordSchema,
+    (current) => {
+      if (current && Date.parse(current.generatedAt) > Date.parse(validated.generatedAt)) {
+        throw new StaleEditionError(validated.generatedAt, current.generatedAt);
+      }
+      return validated;
+    },
+    storage
+  );
 }
 
 export async function loadLatestEdition(

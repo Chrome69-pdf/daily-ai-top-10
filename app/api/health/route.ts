@@ -50,7 +50,13 @@ export async function GET() {
       },
       { status: isStale ? 503 : 200, headers: HEALTH_HEADERS }
     );
-  } catch {
+  } catch (error) {
+    console.error(
+      "[api/health] check_failed",
+      JSON.stringify({
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      })
+    );
     return NextResponse.json(
       { status: "error", error: "Health check unavailable" },
       { status: 503, headers: HEALTH_HEADERS }

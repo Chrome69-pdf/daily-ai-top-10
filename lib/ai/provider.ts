@@ -23,7 +23,12 @@ export function resolveServerAIProvider(): ResolvedAIProvider | null {
   const openaiKey = process.env.OPENAI_API_KEY?.trim();
 
   if (requested === "google" || (!requested && googleKey)) {
-    if (!googleKey) return null;
+    if (!googleKey) {
+      if (requested === "google") {
+        console.warn("[ai/provider] AI_PROVIDER=google set without GOOGLE_GENERATIVE_AI_API_KEY; using extractive fallback.");
+      }
+      return null;
+    }
     const modelId = process.env.AI_MODEL?.trim() || DEFAULT_GOOGLE_MODEL;
     const google = createGoogleGenerativeAI({ apiKey: googleKey });
     return {
@@ -34,7 +39,12 @@ export function resolveServerAIProvider(): ResolvedAIProvider | null {
   }
 
   if (requested === "openai" || (!requested && openaiKey)) {
-    if (!openaiKey) return null;
+    if (!openaiKey) {
+      if (requested === "openai") {
+        console.warn("[ai/provider] AI_PROVIDER=openai set without OPENAI_API_KEY; using extractive fallback.");
+      }
+      return null;
+    }
     const modelId = process.env.AI_MODEL?.trim() || DEFAULT_OPENAI_MODEL;
     const openai = createOpenAI({ apiKey: openaiKey });
     return {
@@ -42,6 +52,10 @@ export function resolveServerAIProvider(): ResolvedAIProvider | null {
       modelId,
       model: openai(modelId),
     };
+  }
+
+  if (requested) {
+    console.warn("[ai/provider] Unsupported AI_PROVIDER value; using extractive fallback.");
   }
 
   return null;

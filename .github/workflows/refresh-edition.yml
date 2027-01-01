@@ -35,12 +35,17 @@ jobs:
           echo ""
           echo "HTTP status: $http_code"
 
+          if [ "$http_code" -eq 409 ]; then
+            echo "Another refresh execution already holds the lock; skipping duplicate trigger."
+            exit 0
+          fi
+
           if [ "$http_code" -ne 200 ] && [ "$http_code" -ne 202 ]; then
             echo "Cron trigger failed with HTTP $http_code" >&2
             exit 1
           fi
 
-          if [ "$http_code" -eq 202 ] && ! grep -q "Edition rejected by publication gate" /tmp/cron-response.json; then
+          if [ "$http_code" -eq 202 ] && ! grep -q -E "Edition rejected by publication gate|Skipped stale edition overwrite" /tmp/cron-response.json; then
             echo "Cron trigger returned 202 with an unexpected pipeline error" >&2
             exit 1
           fi

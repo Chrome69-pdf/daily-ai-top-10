@@ -43,7 +43,14 @@ export async function GET(request: Request) {
       { ok: true, edition },
       { status: 200, headers: PUBLIC_CACHE_HEADERS }
     );
-  } catch {
+  } catch (error) {
+    console.error(
+      "[api/editions] load_failed",
+      JSON.stringify({
+        view: parsed.data.view,
+        errorName: error instanceof Error ? error.name : "UnknownError",
+      })
+    );
     return NextResponse.json(
       { ok: false, error: "Unable to load editions" },
       { status: 500, headers: ERROR_HEADERS }
