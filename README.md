@@ -12,7 +12,7 @@ An open-source AI news site for developers that collects AI coverage from 15 RSS
 
 ## Screenshots
 
-| Desktop — Today's AI Briefing (Dark) | Mobile & Article Breakdown |
+| Desktop — Today's AI Briefing (Light) | Mobile & Article Breakdown |
 |---|---|
 | ![Daily AI Top 10 Desktop Homepage](docs/screenshots/home-desktop.png) | ![Daily AI Top 10 Article Breakdown](docs/screenshots/article-detail.png) |
 
