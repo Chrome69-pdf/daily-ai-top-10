@@ -39,7 +39,7 @@ export function HeroSection({
             <span className="tabular-nums font-mono text-[var(--fg-secondary)]">
               {edition.sourceSummary.activeSources}/{edition.sourceSummary.totalSources}
             </span>{" "}
-            verified feeds
+            feeds checked
           </p>
         </div>
 

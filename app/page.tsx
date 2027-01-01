@@ -14,10 +14,10 @@ export const revalidate = 1800;
 
 export const metadata: Metadata = {
   title: {
-    absolute: "Daily AI Top 10 — Curated AI News Intelligence Briefing",
+    absolute: "Daily AI Top 10 — AI news for developers",
   },
   description:
-    "An AI-powered news intelligence platform curating, deduplicating, summarizing, and transparently ranking the 10 most important AI stories every day.",
+    "AI news for developers: ten stories collected from RSS feeds, deduplicated, summarized from each feed’s excerpt, and ranked three times a day.",
   alternates: {
     canonical: "/",
   },
@@ -53,12 +53,12 @@ export default async function HomePage() {
               Daily AI Top 10
             </h1>
             <p className="text-base text-[var(--fg-secondary)]">
-              Automated AI intelligence briefing, updated every 6 hours at 12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM IST.
+              Automated AI news briefing, updated three times daily at 7:07 AM, 2:07 PM, and 10:07 PM IST.
             </p>
           </header>
           <EmptyState
             title="No daily edition published yet"
-            description="The next scheduled briefing runs every 6 hours in IST (12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST). Once verified stories are collected and ranked, they will appear here automatically."
+            description="The next scheduled briefing runs three times daily in IST (7:07 AM, 2:07 PM, and 10:07 PM IST). Once stories are collected and ranked, they will appear here automatically."
           />
         </div>
       )}

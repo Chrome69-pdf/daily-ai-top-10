@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { BlobPreconditionFailedError, get, head, list, put } from "@vercel/blob";
+import {
+  BlobNotFoundError,
+  BlobPreconditionFailedError,
+  get,
+  head,
+  list,
+  put,
+} from "@vercel/blob";
 import type { z } from "zod";
 
 export class StorageConflictError extends Error {
@@ -78,8 +85,17 @@ export class LocalFileStorageAdapter implements StorageAdapter {
   ): Promise<{ data: T; etag: string } | null> {
     void _options;
     const filePath = this.resolveKeyPath(key);
+    let raw: string;
     try {
-      const raw = await readFile(filePath, "utf8");
+      raw = await readFile(filePath, "utf8");
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+        return null;
+      }
+      throw error;
+    }
+
+    try {
       const parsedJson: unknown = JSON.parse(raw);
       const validated = schema.safeParse(parsedJson);
       if (!validated.success) return null;
@@ -100,8 +116,12 @@ export class LocalFileStorageAdapter implements StorageAdapter {
     let existingRaw: string | null = null;
     try {
       existingRaw = await readFile(filePath, "utf8");
-    } catch {
-      existingRaw = null;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === "ENOENT") {
+        existingRaw = null;
+      } else {
+        throw error;
+      }
     }
 
     if (options.ifMatch !== undefined && options.allowOverwrite === false) {
@@ -174,16 +194,19 @@ export class VercelBlobStorageAdapter implements StorageAdapter {
     options: GetJsonOptions = {}
   ): Promise<{ data: T; etag: string } | null> {
     const safeKey = normalizeStorageKey(key);
-    try {
-      let text: string;
-      let etag: string;
+    let text: string;
+    let etag: string;
 
+    try {
       if (options.bypassCache) {
         const meta = await head(safeKey);
         const fetchUrl = new URL(meta.url);
         fetchUrl.searchParams.set("etag", meta.etag);
         const res = await fetch(fetchUrl.toString(), { cache: "no-store" });
-        if (!res.ok) return null;
+        if (res.status === 404) return null;
+        if (!res.ok) {
+          throw new Error(`Blob fetch failed for ${safeKey}: HTTP ${res.status}`);
+        }
         text = await res.text();
         etag = meta.etag;
       } else {
@@ -191,17 +214,28 @@ export class VercelBlobStorageAdapter implements StorageAdapter {
           access: "public",
           useCache: true,
         });
-        if (!response || response.statusCode !== 200 || !response.stream) {
+        if (!response) {
           return null;
+        }
+        if (response.statusCode !== 200 || !response.stream) {
+          throw new Error(
+            `Blob get failed for ${safeKey}: HTTP ${response.statusCode}`
+          );
         }
         text = await new Response(response.stream).text();
         etag = response.blob.etag;
       }
+    } catch (error) {
+      if (error instanceof BlobNotFoundError) {
+        return null;
+      }
+      throw error;
+    }
 
+    try {
       const parsedJson: unknown = JSON.parse(text);
       const validated = schema.safeParse(parsedJson);
       if (!validated.success) return null;
-
       return { data: validated.data, etag };
     } catch {
       return null;

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, Sparkles, X } from "lucide-react";
+import { Menu, Search, X } from "lucide-react";
 import { ThemeToggle } from "./ThemeToggle";
 
 const NAV_LINKS = [
@@ -38,8 +38,11 @@ export function Header() {
           href="/"
           className="inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap text-[var(--fg)] transition-opacity hover:opacity-90 sm:min-h-10 sm:gap-2.5"
         >
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border border-[var(--border-strong)] bg-[var(--accent-soft)] text-[var(--accent-strong)] sm:h-8 sm:w-8">
-            <Sparkles className="h-3.5 w-3.5 sm:h-4 sm:w-4" aria-hidden="true" />
+          <span
+            aria-hidden="true"
+            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-[#0a0f1d] via-[#162038] to-[#3730a3] font-mono text-[13px] font-bold tracking-tighter text-[#f8fafc] sm:h-8 sm:w-8 sm:text-sm"
+          >
+            10
           </span>
           <span className="font-editorial text-[15px] font-semibold tracking-tight min-[360px]:text-base sm:text-xl md:text-lg lg:text-xl">
             Daily AI Top 10

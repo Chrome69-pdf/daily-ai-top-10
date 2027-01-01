@@ -26,7 +26,7 @@ const newsreader = Newsreader({
 
 const SITE_TITLE = "Daily AI Top 10";
 const SITE_DESCRIPTION =
-  "An AI-powered news intelligence platform curating, deduplicating, summarizing, and transparently ranking the 10 most important AI stories every day.";
+  "AI news for developers: ten stories collected from RSS feeds, deduplicated, summarized from each feed’s excerpt, and ranked three times a day.";
 
 export const viewport: Viewport = {
   width: "device-width",

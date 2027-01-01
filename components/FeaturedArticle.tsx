@@ -11,11 +11,6 @@ export function FeaturedArticle({ article }: { article: Article }) {
 
   return (
     <article className="relative overflow-hidden rounded-2xl border border-[var(--border-strong)] bg-[var(--surface)] shadow-[var(--shadow-card)]">
-      <div
-        aria-hidden="true"
-        className="h-1 w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-blue)] to-transparent"
-      />
-
       <div className="grid gap-6 p-5 sm:gap-8 sm:p-8 lg:grid-cols-12 lg:gap-10">
         <div className="min-w-0 space-y-4 sm:space-y-5 lg:col-span-7">
           <div className="flex flex-wrap items-center gap-3">
@@ -100,7 +95,7 @@ export function FeaturedArticle({ article }: { article: Article }) {
           <div className="space-y-3">
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-xs font-semibold text-[var(--fg-muted)]">
-                Ranking Telemetry
+                Why it’s ranked here
               </span>
               <span className="tabular-nums font-mono text-lg font-bold text-[var(--accent-strong)]">
                 {article.score} / 100

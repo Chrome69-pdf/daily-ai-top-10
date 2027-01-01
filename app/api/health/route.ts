@@ -48,7 +48,7 @@ export async function GET() {
         storageMode: storage.kind,
         cloudStorageConfigured,
       },
-      { status: 200, headers: HEALTH_HEADERS }
+      { status: isStale ? 503 : 200, headers: HEALTH_HEADERS }
     );
   } catch {
     return NextResponse.json(

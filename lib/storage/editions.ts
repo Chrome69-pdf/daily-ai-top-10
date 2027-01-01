@@ -30,6 +30,10 @@ export function editionSnapshotKey(date: string, runId: string): string {
   return `news/editions/${date}/${safeRunId}.json`;
 }
 
+export function editionByDateKey(date: string): string {
+  return `news/editions/${date}/latest.json`;
+}
+
 export function articleBlobKey(slug: string): string {
   return `news/articles/${slug}.json`;
 }
@@ -43,6 +47,7 @@ export function aiCacheKey(hash: string): string {
 }
 
 const SLUG_REGEX = /^[a-z0-9-]{3,100}$/;
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const MONTH_REGEX = /^\d{4}-\d{2}$/;
 const IMMUTABLE_CACHE_SECONDS = 365 * 24 * 60 * 60;
 const MUTABLE_CACHE_SECONDS = 60;
@@ -139,7 +144,7 @@ export async function publishEdition(
     throw new Error(`Edition rejected by publication gate: ${gate.reason}`);
   }
 
-  // 1. Immutable run snapshot
+  // 1. Immutable run snapshot + fixed per-date key (avoids list() calls when loading by date)
   const snapshotKey = editionSnapshotKey(
     validated.date,
     validated.generationMetadata.runId
@@ -148,15 +153,30 @@ export async function publishEdition(
     allowOverwrite: false,
     cacheControlMaxAge: IMMUTABLE_CACHE_SECONDS,
   });
+  await storage.putJson(editionByDateKey(validated.date), validated, {
+    allowOverwrite: true,
+    cacheControlMaxAge: MUTABLE_CACHE_SECONDS,
+  });
 
-  // 2. Per-article records for O(1) /article/[slug] lookups
+  // 2. Per-article records for O(1) /article/[slug] lookups.
+  // Skip unchanged blobs to save Blob writes, and never downgrade an AI summary to extractive.
   await Promise.all(
-    validated.articles.map((article) =>
-      storage.putJson(articleBlobKey(article.slug), article, {
+    validated.articles.map(async (article) => {
+      const key = articleBlobKey(article.slug);
+      const existing = await storage.getJson(key, articleSchema);
+      if (existing) {
+        if (existing.generation === "ai" && article.generation !== "ai") {
+          return;
+        }
+        if (JSON.stringify(existing) === JSON.stringify(article)) {
+          return;
+        }
+      }
+      await storage.putJson(key, article, {
         allowOverwrite: true,
         cacheControlMaxAge: MUTABLE_CACHE_SECONDS,
-      })
-    )
+      });
+    })
   );
 
   // 3. Monthly archive index + manifest
@@ -207,10 +227,19 @@ export async function loadLatestEdition(
   return parsed ? toPublicEdition(parsed) : null;
 }
 
-export function isEditionStale(generatedAt: string, maxAgeHours = 9): boolean {
+export function isEditionStale(generatedAt: string, maxAgeHours = 11): boolean {
   const generatedMs = Date.parse(generatedAt);
   if (Number.isNaN(generatedMs)) return false;
   return Date.now() - generatedMs > maxAgeHours * 3_600_000;
+}
+
+export async function loadEditionByDate(
+  date: string,
+  storage: StorageAdapter = getDefaultStorageAdapter()
+): Promise<PublicEdition | null> {
+  if (!DATE_REGEX.test(date)) return null;
+  const parsed = await storage.getJson(editionByDateKey(date), anyPublicEditionSchema);
+  return parsed ? toPublicEdition(parsed) : null;
 }
 
 export async function loadLatestEditionOperational(

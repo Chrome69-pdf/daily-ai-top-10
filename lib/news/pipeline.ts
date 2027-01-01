@@ -45,10 +45,13 @@ function buildEditorialIntro(articles: Article[], date: string): string {
   const categories = Array.from(new Set(articles.map((a) => a.category))).slice(0, 3);
   const top = articles[0];
   if (!top) {
-    return `Curated AI news briefing for ${date}.`;
+    return `AI news for developers — ${date}.`;
+  }
+  if (articles.length === 1) {
+    return `${top.headline} — ${top.publisher}.`;
   }
   const focus = categories.length > 0 ? categories.join(", ") : "AI developments";
-  return `IST edition for ${date} covering ${focus}, led by ${top.publisher}: "${top.headline}".`;
+  return `${top.headline} — plus ${articles.length - 1} more in ${focus}.`;
 }
 
 function determineStatus(

@@ -7,7 +7,7 @@ export const size = {
 
 export const contentType = "image/png";
 
-export const alt = "Daily AI Top 10 — Curated AI news briefing";
+export const alt = "Daily AI Top 10 — AI news for developers";
 
 export default function OpenGraphImage() {
   return new ImageResponse(
@@ -35,7 +35,7 @@ export default function OpenGraphImage() {
             fontWeight: 600,
           }}
         >
-          <span>AI News Intelligence Platform</span>
+          <span>AI news for developers</span>
         </div>
 
         <div style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
@@ -50,7 +50,7 @@ export default function OpenGraphImage() {
               maxWidth: "900px",
             }}
           >
-            Refreshed every 6 hours IST (12 · 6 · 12 · 6) · Explainable AI Rankings
+            Updated 3x daily IST (7:07 AM · 2:07 PM · 10:07 PM)
           </div>
         </div>
 
@@ -62,11 +62,11 @@ export default function OpenGraphImage() {
             color: "#94a3b8",
           }}
         >
-          <span>3-Tier Deduplication</span>
+          <span>Deduplicated RSS</span>
           <span>•</span>
-          <span>Explainable Scoring</span>
+          <span>Ranked &amp; Explained</span>
           <span>•</span>
-          <span>Grounded Summaries</span>
+          <span>AI Summaries from Excerpts</span>
         </div>
       </div>
     ),

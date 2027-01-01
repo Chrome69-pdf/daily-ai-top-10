@@ -7,11 +7,11 @@ import { DEFAULT_FEED_SOURCES } from "@/lib/news/sources";
 import { DEFAULT_RANKING_WEIGHTS } from "@/lib/news/ranker";
 import {
   loadAllArchiveEditions,
+  loadEditionByDate as loadStoredEditionByDate,
   loadLatestEdition,
 } from "@/lib/storage/editions";
 import { getDefaultStorageAdapter } from "@/lib/storage/index";
 import { buildEditionJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils/seo";
-import { publicEditionSchema, toPublicEdition } from "@/lib/validation/edition";
 import type { Article } from "@/types/article";
 import type { ArchiveEditionEntry, PublicEdition } from "@/types/edition";
 import { HeroSection } from "@/components/HeroSection";
@@ -32,7 +32,7 @@ function reconstructEditionFromArchive(entry: ArchiveEditionEntry): PublicEditio
   const articles: Article[] = [...entry.articles]
     .sort((a, b) => a.rank - b.rank)
     .map((item) => {
-      const explanation = `Archived ranked #${item.rank} story with composite score ${item.score}/100 (per-dimension breakdown unavailable in archive summary).`;
+      const explanation = `Ranked #${item.rank} (${item.score}/100) from ${item.publisher}.`;
       return {
         id: item.id,
         slug: item.slug,
@@ -70,8 +70,8 @@ function reconstructEditionFromArchive(entry: ArchiveEditionEntry): PublicEditio
   const aiGeneratedCount = articles.filter((article) => article.generation === "ai").length;
   const extractiveCount = articles.length - aiGeneratedCount;
   const editorialIntro = entry.featuredHeadline
-    ? `IST edition for ${entry.date}, led by ${entry.featuredPublisher}: "${entry.featuredHeadline}".`
-    : `Archived Daily AI Top 10 edition for ${entry.date}.`;
+    ? `${entry.featuredHeadline} — ${entry.featuredPublisher} (${entry.date})`
+    : `Daily AI Top 10 edition for ${entry.date}.`;
 
   return {
     date: entry.date,
@@ -98,19 +98,9 @@ const loadEditionByDate = cache(async (date: string): Promise<PublicEdition | nu
   }
 
   const storage = getDefaultStorageAdapter();
-  const snapshotKeys = await storage.listKeys(`news/editions/${date}/`);
-
-  if (snapshotKeys.length > 0) {
-    const snapshots = await Promise.all(
-      snapshotKeys.map((key) => storage.getJson(key, publicEditionSchema))
-    );
-    const validSnapshots = snapshots
-      .filter((item): item is PublicEdition => item !== null)
-      .sort((a, b) => Date.parse(b.generatedAt) - Date.parse(a.generatedAt));
-
-    if (validSnapshots.length > 0) {
-      return toPublicEdition(validSnapshots[0]);
-    }
+  const stored = await loadStoredEditionByDate(date, storage);
+  if (stored) {
+    return stored;
   }
 
   const archiveEditions = await loadAllArchiveEditions(storage);

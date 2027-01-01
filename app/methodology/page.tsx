@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, Clock, Cpu, Layers, Scale } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Ranking & Grounding Methodology",
+  title: "Ranking & Summary Methodology",
   description:
-    "Transparent documentation of Daily AI Top 10's 6-hour IST schedule, 3-tier deduplication, 5-weight deterministic scoring, diversity caps, and grounded AI summarization.",
+    "Transparent documentation of Daily AI Top 10's 3x daily IST schedule, 3-tier deduplication, 5-weight deterministic scoring, diversity caps, and AI summaries from feed excerpts.",
   alternates: {
     canonical: "/methodology",
   },
@@ -75,18 +75,17 @@ export default function MethodologyPage() {
           <div className="flex items-center gap-2.5">
             <Clock className="h-5 w-5 text-[var(--accent-strong)]" aria-hidden="true" />
             <h2 id="schedule-heading" className="font-editorial text-2xl font-semibold text-[var(--fg)]">
-              6-Hour IST Refresh Schedule &amp; Quality Gate
+              3x Daily IST Refresh Schedule &amp; Quality Gate
             </h2>
           </div>
           <p className="prose-measure mt-3 text-sm leading-relaxed text-[var(--fg-secondary)]">
-            Editions refresh automatically every 6 hours in Indian Standard Time at{" "}
+            Editions refresh automatically three times daily in Indian Standard Time at{" "}
             <strong className="font-semibold text-[var(--fg)]">
-              12:00 AM, 6:00 AM, 12:00 PM, and 6:00 PM IST
+              7:07 AM, 2:07 PM, and 10:07 PM IST
             </strong>{" "}
-            (scheduled via GitHub Actions at{" "}
-            <code className="font-mono text-xs">30 0,6,12,18 * * *</code> UTC, backed
-            by a daily Vercel Cron fallback at{" "}
-            <code className="font-mono text-xs">30 0 * * *</code> UTC).
+            (scheduled via GitHub Actions). If an edition is more than{" "}
+            <span className="tabular-nums font-mono">11h</span> old, the site shows a
+            staleness notice while continuing to serve the latest published briefing.
           </p>
           <ul className="mt-4 space-y-2 text-sm text-[var(--fg-secondary)]">
             <li className="rounded-xl border border-[var(--border)] bg-[var(--bg-subtle)] px-4 py-3">
@@ -243,7 +242,7 @@ export default function MethodologyPage() {
           <div className="flex items-center gap-2.5">
             <Cpu className="h-5 w-5 text-[var(--accent-strong)]" aria-hidden="true" />
             <h2 id="grounding-heading" className="font-editorial text-2xl font-semibold text-[var(--fg)]">
-              AI SDK 6 + Zod Grounding vs. Extractive Fallback
+              AI Summaries from Excerpts vs. Direct Quote Fallback
             </h2>
           </div>
 
@@ -253,7 +252,8 @@ export default function MethodologyPage() {
                 AI Summary Mode
               </span>
               <p className="mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
-                When a server-side AI provider key is configured, structured JSON
+                Summaries are written by AI from each feed’s excerpt. When a
+                server-side AI provider key is configured, structured JSON
                 output (<code className="font-mono text-xs">summary</code>,{" "}
                 <code className="font-mono text-xs">whyItMatters</code>,{" "}
                 <code className="font-mono text-xs">keyTakeaways</code>,{" "}
@@ -285,7 +285,7 @@ export default function MethodologyPage() {
               href="/about"
               className="text-[var(--accent-strong)] hover:underline"
             >
-              Inspect Verified RSS Sources
+              Inspect RSS Sources Checked
             </Link>
             <Link
               href="/archive"

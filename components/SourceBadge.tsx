@@ -1,4 +1,4 @@
-import { Layers, Sparkles, FileText } from "lucide-react";
+import { Layers, FileText } from "lucide-react";
 import type { ArticleCategory, GenerationMode } from "@/types/article";
 
 export function SourceBadge({
@@ -29,13 +29,11 @@ export function SourceBadge({
           className="inline-flex items-center gap-1 rounded-md border border-[var(--border)] px-2 py-0.5 text-[var(--fg-muted)]"
           title={
             generation === "ai"
-              ? "Structured summary synthesized from RSS metadata"
+              ? "Summary written by AI from each feed’s excerpt"
               : "Extractive summary pulled directly from source RSS snippet"
           }
         >
-          {generation === "ai" ? (
-            <Sparkles className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
-          ) : (
+          {generation === "ai" ? null : (
             <FileText className="h-3 w-3 text-[var(--fg-muted)]" aria-hidden="true" />
           )}
           <span>{generation === "ai" ? "AI summary" : "Extract"}</span>

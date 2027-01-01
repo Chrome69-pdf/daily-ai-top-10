@@ -42,7 +42,7 @@ export function EditionDate({
       </span>
 
       <span className="text-[var(--fg-muted)]">
-        Refreshes every 6h IST (12 · 6 · 12 · 6)
+        Updates 3x daily IST (7:07 AM · 2:07 PM · 10:07 PM)
       </span>
 
       {status !== "success" ? (
@@ -55,7 +55,7 @@ export function EditionDate({
       {isStale ? (
         <span className="inline-flex items-center gap-1 rounded-full border border-[var(--warning-border)] bg-[var(--warning-soft)] px-2.5 py-0.5 font-medium text-[var(--warning)]">
           <AlertTriangle className="h-3 w-3" aria-hidden="true" />
-          <span>Edition is over 9h old — showing latest verified briefing</span>
+          <span>Edition is over 11h old — showing latest briefing</span>
         </span>
       ) : null}
     </div>

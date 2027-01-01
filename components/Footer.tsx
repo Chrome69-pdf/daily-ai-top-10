@@ -8,9 +8,8 @@ export function Footer() {
         <div>
           <h2 className="text-sm font-semibold text-[var(--fg)]">Daily AI Top 10</h2>
           <p className="mt-2 text-sm leading-relaxed text-[var(--fg-muted)]">
-            An automated AI news intelligence platform that collects RSS feeds,
-            removes duplicate coverage, grounds summaries in source metadata, and
-            explains every ranking score.
+            AI news for developers. Collects RSS feeds, removes duplicate
+            coverage, and explains why each story ranked.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-0 text-xs font-medium text-[var(--accent-strong)] sm:gap-y-2">
             <Link href="/archive" className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">
@@ -53,9 +52,9 @@ export function Footer() {
           </p>
           <p className="mt-2 text-xs leading-relaxed text-[var(--fg-muted)]">
             Original headlines, reporting, and copyrights remain the property of
-            their respective publishers. Summaries use grounded AI synthesis when an
-            AI provider key is configured, or concise source-attributed RSS extracts
-            otherwise.
+            their respective publishers. Summaries are written by AI from each
+            feed’s excerpt when an AI provider key is configured, or quoted
+            directly from the RSS excerpt otherwise.
           </p>
         </div>
       </div>

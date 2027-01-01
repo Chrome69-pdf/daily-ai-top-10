@@ -1,10 +1,10 @@
 import { createHash, timingSafeEqual } from "node:crypto";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath } from "next/cache";
 import { NextResponse } from "next/server";
 import { runDailyPipeline } from "@/lib/news/pipeline";
 
 export const runtime = "nodejs";
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export function isAuthorizedCronRequest(authHeader: string | null, secret: string | undefined): boolean {
   if (!authHeader || !secret) return false;
@@ -42,7 +42,9 @@ export async function GET(request: Request) {
     if (result.published) {
       revalidatePath("/");
       revalidatePath("/archive");
-      revalidateTag("editions", { expire: 0 });
+      revalidatePath("/feed.xml");
+      revalidatePath("/feed.json");
+      revalidatePath("/sitemap.xml");
     }
 
     return NextResponse.json(

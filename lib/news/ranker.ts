@@ -169,34 +169,20 @@ function buildHumanExplanation(
   candidate: AnalyzedCandidate,
   nowMs: number
 ): string {
-  const parts: string[] = [];
-
-  if (breakdown.industryImpact >= 70) {
-    parts.push(`strong industry impact (${breakdown.industryImpact}/100)`);
-  }
-  if (breakdown.technicalSignificance >= 70) {
-    parts.push(`notable technical depth (${breakdown.technicalSignificance}/100)`);
-  }
-  if (breakdown.sourceCredibility >= 85) {
-    parts.push(`high source credibility (${breakdown.sourceCredibility}/100)`);
-  }
-
   const ageHours = Math.max(0, Math.round((nowMs - Date.parse(candidate.publishedAt)) / 3_600_000));
-  if (ageHours <= 12) {
-    parts.push(`recent coverage (${ageHours}h ago)`);
-  }
+  const parts: string[] = [
+    `From ${candidate.publisher}`,
+    ageHours === 0 ? "just published" : `published ${ageHours}h ago`,
+  ];
+
   if (candidate.clusterSize > 1) {
-    parts.push(`corroborated by ${candidate.clusterSize} sources`);
+    parts.push(`covered by ${candidate.clusterSize} sources`);
   }
   if (breakdown.diversityPenalty > 0) {
     parts.push(`adjusted -${breakdown.diversityPenalty} for publisher/topic balance`);
   }
 
-  if (parts.length === 0) {
-    parts.push(`balanced composite score (${breakdown.totalScore}/100) across credibility and relevance`);
-  }
-
-  return `Scored ${breakdown.totalScore}/100 based on ${parts.join(", ")}.`;
+  return `${parts.join(", ")}. Score: ${breakdown.totalScore}/100.`;
 }
 
 /**

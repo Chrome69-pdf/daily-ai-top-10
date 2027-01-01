@@ -7,7 +7,7 @@ import { extractSafeHref } from "@/lib/utils/url";
 export const metadata: Metadata = {
   title: "About & Editorial Transparency",
   description:
-    "Learn about Daily AI Top 10: an open-source, non-commercial AI news briefing with zero tracking, verified RSS feeds, and transparent attribution.",
+    "Learn about Daily AI Top 10: an open-source, non-commercial AI news briefing for developers with zero tracking, checked RSS feeds, and transparent attribution.",
   alternates: {
     canonical: "/about",
   },
@@ -34,7 +34,7 @@ export default function AboutPage() {
           About Daily AI Top 10
         </h1>
         <p className="prose-measure text-base leading-relaxed text-[var(--fg-secondary)]">
-          An open-source, automated AI news intelligence briefing built by an
+          An open-source, automated AI news briefing for developers built by an
           independent developer to cut through hype, surface primary reporting, and
           explain every ranking decision.
         </p>
@@ -97,7 +97,7 @@ export default function AboutPage() {
           <div className="flex items-center gap-2.5">
             <Rss className="h-5 w-5 text-[var(--accent-strong)]" aria-hidden="true" />
             <h2 id="sources-heading" className="font-editorial text-2xl font-semibold text-[var(--fg)]">
-              Verified RSS Sources ({DEFAULT_FEED_SOURCES.length})
+              RSS Sources Checked ({DEFAULT_FEED_SOURCES.length})
             </h2>
           </div>
           <p className="prose-measure mt-2 text-sm leading-relaxed text-[var(--fg-secondary)]">
@@ -111,7 +111,7 @@ export default function AboutPage() {
           </p>
           <div
             role="region"
-            aria-label="Verified RSS sources table"
+            aria-label="RSS sources table"
             tabIndex={0}
             className="mt-2 overflow-x-auto rounded-xl border border-[var(--border)] sm:mt-5"
           >

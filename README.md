@@ -1,6 +1,6 @@
 # Daily AI Top 10
 
-An open-source AI news intelligence platform that collects AI coverage from 14 verified RSS/Atom feeds, removes duplicate reporting across publishers, generates grounded summaries with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud every 6 hours IST.
+An open-source AI news site for developers that collects AI coverage from 14 RSS/Atom feeds, removes duplicate reporting across publishers, generates summaries from each feed's excerpt with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud 3 times a day IST (7:07 AM, 2:07 PM, and 10:07 PM IST).
 
 - **Live Demo:** [https://top10ainews.vercel.app/](https://top10ainews.vercel.app/)
 - **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
@@ -24,7 +24,7 @@ An open-source AI news intelligence platform that collects AI coverage from 14 v
 
 ## Key Features
 
-- **Hybrid 6-Hour IST Cloud Schedule:** **GitHub Actions** (`.github/workflows/refresh-edition.yml`, `30 0,6,12,18 * * *` UTC = `12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST`) triggers `/api/cron/daily` four times daily, backed by a **Vercel Hobby Cron fallback** (`vercel.json`, `30 0 * * *` UTC = `06:00 IST`).
+- **Hybrid 3x/Day IST Cloud Schedule:** **GitHub Actions** (`.github/workflows/refresh-edition.yml`, `37 1,8,16 * * *` UTC) triggers `/api/cron/daily` three times daily — **7:07 AM IST** (`01:37 UTC` — `37 1 * * *`), **2:07 PM IST** (`08:37 UTC` — `37 8 * * *`), and **10:07 PM IST** (`16:37 UTC` — `37 16 * * *`) — backed by a **Vercel Hobby Cron fallback** (`vercel.json`). This cadence works globally (US West Coast evening/morning, US East Coast evening/midday, Europe morning/evening, India morning/afternoon/night, Asia morning/afternoon) with no late-night IST run.
 - **3-Tier Intelligent Deduplication:** Canonicalizes tracking URLs, compares normalized headlines (preserving short AI tokens like `AI`, `o1`, `o3`, `R1`), and clusters multi-source coverage (`"Covered by N sources"`).
 - **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 6 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
 - **Explainable Ranking Engine:** Transparent 0–100 scoring across 5 weighted dimensions (`30%` Industry Impact, `25%` Technical Significance, `20%` Source Credibility, `15%` Recency, `10%` Broader Interest) with publisher/category diversity caps and per-story *"Why ranked #X"* breakdowns.
@@ -88,8 +88,8 @@ Configured in `lib/news/sources.ts` (`DEFAULT_FEED_SOURCES`):
 
 ```mermaid
 flowchart LR
-    GHA["GitHub Actions (30 0,6,12,18 * * * UTC / 6h IST)"] --> Auth["GET /api/cron/daily (timingSafeEqual)"]
-    VC["Vercel Cron Fallback (30 0 * * * UTC / 06:00 IST)"] --> Auth
+    GHA["GitHub Actions (37 1,8,16 * * * UTC / 3x daily IST)"] --> Auth["GET /api/cron/daily (timingSafeEqual)"]
+    VC["Vercel Cron Fallback (vercel.json)"] --> Auth
     Auth --> Fetch["RSS Fetcher (concurrency 5, timeout 8s, 1 retry)"]
     Fetch --> Norm["URL & Date Normalizer + AI Relevance Filter"]
     Norm --> Dedup["3-Tier Deduplicator & Event Clustering"]
@@ -208,7 +208,7 @@ npm run test:e2e   # Playwright end-to-end tests (run after build)
 4. Configure **GitHub Repository Secrets & Variables** for `.github/workflows/refresh-edition.yml`:
    - Secret `CRON_SECRET`: matching the Vercel `CRON_SECRET` value
    - Variable `PRODUCTION_URL` *(optional)*: overrides the default `https://top10ainews.vercel.app` target
-5. Deploy. **GitHub Actions** refreshes editions every 6 hours (`30 0,6,12,18 * * *` UTC = `12:00 AM, 6:00 AM, 12:00 PM, 6:00 PM IST`), and **Vercel Hobby Cron** (`vercel.json`: `30 0 * * *` UTC = `06:00 IST`) serves as a daily fallback trigger.
+5. Deploy. **GitHub Actions** refreshes editions 3 times daily (`37 1,8,16 * * *` UTC — `7:07 AM IST` / `37 1 * * *`, `2:07 PM IST` / `37 8 * * *`, and `10:07 PM IST` / `37 16 * * *`), working globally (US West Coast evening/morning, US East Coast evening/midday, Europe morning/evening, India morning/afternoon/night, Asia morning/afternoon) with no late-night IST run. **Vercel Hobby Cron** (`vercel.json`) serves as a daily fallback trigger.
 6. Verify health anytime via `GET https://<your-domain>/api/health` (`cloudStorageConfigured: true`).
 
 ---

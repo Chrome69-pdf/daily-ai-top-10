@@ -180,7 +180,7 @@ export default async function ArticleDetailPage({ params }: ArticlePageProps) {
           rank={article.rank}
           breakdown={article.rankingBreakdown}
           relatedSources={article.relatedSources}
-          defaultOpen
+          defaultOpen={false}
         />
 
         <ShareBar
