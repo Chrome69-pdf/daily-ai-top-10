@@ -7,7 +7,7 @@ import { MoreStoriesList } from "@/components/MoreStoriesList";
 export const revalidate = 1800;
 
 export const metadata: Metadata = {
-  title: "More Stories | Daily AI Top 10",
+  title: "More Stories",
   description: "Recent AI, GPU, and security headlines beyond the Top 10.",
   robots: { index: false, follow: true },
 };

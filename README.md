@@ -213,6 +213,17 @@ npm run test:e2e   # Playwright end-to-end tests (run after build)
 5. Deploy. **GitHub Actions** refreshes editions 3 times daily (`37 1,8,16 * * *` UTC — `7:07 AM IST` / `37 1 * * *`, `2:07 PM IST` / `37 8 * * *`, and `10:07 PM IST` / `37 16 * * *`), working globally (US West Coast evening/morning, US East Coast evening/midday, Europe morning/evening, India morning/afternoon/night, Asia morning/afternoon) with no late-night IST run. **Vercel Hobby Cron** (`vercel.json`) serves as a daily fallback trigger.
 6. Verify health anytime via `GET https://<your-domain>/api/health` (`cloudStorageConfigured: true`).
 
+### Optional Reliable External Trigger (cron-job.org)
+
+GitHub Actions `schedule` crons on free public repositories can occasionally be delayed or dropped during peak load. For tighter timing, you can optionally add 3 free HTTP `GET` jobs on [cron-job.org](https://cron-job.org/):
+
+- **Schedule:** `07:07`, `14:07`, and `22:07 IST` (`01:37`, `08:37`, `16:37 UTC`)
+- **URL:** `https://top10ainews.vercel.app/api/cron/daily` *(replace with your own deployment URL)*
+- **Header:** `Authorization: Bearer <CRON_SECRET>` *(use your configured `CRON_SECRET`; never commit it)*
+- **Timeout:** `300s` (or the maximum supported by the plan)
+
+The endpoint uses a distributed lock that returns `HTTP 409 Conflict` if a refresh is already running, so duplicate runs are safely prevented if both GitHub Actions and `cron-job.org` fire near the same time.
+
 ---
 
 ## Contributing & License
