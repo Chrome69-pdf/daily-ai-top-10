@@ -1,6 +1,6 @@
 # Daily AI Top 10
 
-An open-source AI news site for developers that collects AI coverage from 14 RSS/Atom feeds, removes duplicate reporting across publishers, generates summaries from each feed's excerpt with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud 3 times a day IST (7:07 AM, 2:07 PM, and 10:07 PM IST).
+An open-source AI news site for developers that collects AI coverage from 15 RSS/Atom feeds, removes duplicate reporting across publishers, generates summaries from each feed's excerpt with AI SDK 6 (or deterministic extractive fallbacks), ranks up to 10 stories with explainable 0–100 score breakdowns, and refreshes editions automatically in the cloud 3 times a day IST (7:07 AM, 2:07 PM, and 10:07 PM IST).
 
 - **Live Demo:** [https://top10ainews.vercel.app/](https://top10ainews.vercel.app/)
 - **Source & Issues:** [Chrome69-pdf/daily-ai-top-10](https://github.com/Chrome69-pdf/daily-ai-top-10)
@@ -28,7 +28,7 @@ An open-source AI news site for developers that collects AI coverage from 14 RSS
 - **3-Tier Intelligent Deduplication:** Canonicalizes tracking URLs, compares normalized headlines (preserving short AI tokens like `AI`, `o1`, `o3`, `R1`), and clusters multi-source coverage (`"Covered by N sources"`).
 - **Grounded AI Summarization + Honest Fallback:** Uses Vercel AI SDK 6 (`generateText` + `Output.object()`) validated by Zod, with per-article content-hash caching and automatic fallback to extractive snippets (clearly labeled `AI summary` vs `Extract`).
 - **Explainable Ranking Engine:** Transparent 0–100 scoring across 5 weighted dimensions (`30%` Industry Impact, `25%` Technical Significance, `20%` Source Credibility, `15%` Recency, `10%` Broader Interest) with publisher/category diversity caps and per-story *"Why ranked #X"* breakdowns.
-- **Public Editions, Archive & Syndication:** Browse today's briefing, inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`) and JSON Feed 1.1 (`/feed.json`).
+- **Public Editions, Archive & Syndication:** Browse today's briefing, scan recent extra headlines on `/more` (max 30, last 48h, cap 5/source, `Models`/`GPU`/`Security` filters, no AI summaries), inspect permanent edition snapshots (`/edition/[date]`), search the historical archive (`/archive`), read per-story breakdowns (`/article/[slug]`), or subscribe via RSS (`/feed.xml`) and JSON Feed 1.1 (`/feed.json`).
 - **Security Hardened:** Strict `http:`/`https:` URL validation at both ingestion and render boundaries, constant-time `CRON_SECRET` verification, CSP & security headers, and strict separation of operational metadata from public payloads.
 
 ---
@@ -38,6 +38,7 @@ An open-source AI news site for developers that collects AI coverage from 14 RSS
 | Route | Purpose |
 |---|---|
 | `/` | Latest published AI Top 10 briefing, featured story, trending entities, and previous edition links |
+| `/more` | Recent headlines beyond the Top 10 (optional `more` array inside `latest.json`, max 30, last 48h, cap 5/source, `Models`/`GPU`/`Security` filter chips, no AI summaries, zero extra Blob writes, `noindex, follow`, excluded from sitemap/RSS) |
 | `/edition/[date]` | Permalinked edition page for a specific `YYYY-MM-DD` date with structured JSON-LD metadata |
 | `/archive` | Cross-edition archive explorer with search, category, publisher, tag, and date filtering |
 | `/article/[slug]` | Per-story intelligence page with full summary, key takeaways, source cluster, and 5-dimension ranking breakdown |
@@ -51,7 +52,7 @@ An open-source AI news site for developers that collects AI coverage from 14 RSS
 
 ---
 
-## Verified Feed Sources (14)
+## Verified Feed Sources (15)
 
 Configured in `lib/news/sources.ts` (`DEFAULT_FEED_SOURCES`):
 
@@ -71,6 +72,7 @@ Configured in `lib/news/sources.ts` (`DEFAULT_FEED_SOURCES`):
 | TechCrunch AI | Startups | 2 | 80 | `https://techcrunch.com/category/artificial-intelligence/feed/` |
 | Latent Space | Industry | 2 | 80 | `https://latent.space/feed` |
 | The Verge AI | Industry | 2 | 78 | `https://www.theverge.com/rss/ai-artificial-intelligence/index.xml` |
+| Joho no Todai (English) | Industry | 2 | 74 | `https://joho-todai.com/en/rss/` *(filtered via `AI_RELEVANCE_TERMS`)* |
 
 ---
 

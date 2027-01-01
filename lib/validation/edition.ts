@@ -7,7 +7,11 @@ import {
   safeHttpUrlSchema,
 } from "./article";
 import { upgradeLegacyEdition, type DailyEdition } from "@/types/news";
-import type { EditionRecord, PublicEdition } from "@/types/edition";
+import {
+  MORE_STORY_TOPICS,
+  type EditionRecord,
+  type PublicEdition,
+} from "@/types/edition";
 
 export const editionDateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const archiveMonthSchema = z.string().regex(/^\d{4}-\d{2}$/);
@@ -51,6 +55,15 @@ export const publicSourceSummarySchema = z.object({
   extractiveCount: z.number().int().nonnegative(),
 });
 
+export const moreStorySchema = z.object({
+  id: z.string().trim().min(1).max(64),
+  headline: z.string().trim().min(1).max(300),
+  originalUrl: safeHttpUrlSchema,
+  publisher: z.string().trim().min(1).max(120),
+  publishedAt: isoDateTimeSchema,
+  tags: z.array(z.enum(MORE_STORY_TOPICS)).max(3),
+});
+
 export const publicEditionSchema = z.object({
   date: editionDateSchema,
   generatedAt: isoDateTimeSchema,
@@ -58,6 +71,7 @@ export const publicEditionSchema = z.object({
   editorialIntro: z.string().trim().min(1).max(500),
   articles: z.array(articleSchema),
   sourceSummary: publicSourceSummarySchema,
+  more: z.array(moreStorySchema).max(30).optional(),
 });
 
 export const editionRecordSchema = publicEditionSchema.extend({
@@ -149,6 +163,7 @@ export function toPublicEdition(record: EditionRecord | PublicEdition): PublicEd
     editorialIntro: record.editorialIntro,
     articles: record.articles,
     sourceSummary: record.sourceSummary,
+    ...(record.more !== undefined ? { more: record.more } : {}),
   });
 }
 

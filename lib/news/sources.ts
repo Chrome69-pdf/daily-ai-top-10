@@ -141,6 +141,15 @@ export const DEFAULT_FEED_SOURCES: FeedSource[] = [
     credibility: 80,
     enabled: true,
   },
+  {
+    id: "joho-no-todai-en",
+    name: "Joho no Todai (English)",
+    feedUrl: "https://joho-todai.com/en/rss/",
+    category: "Industry",
+    priority: 2,
+    credibility: 74,
+    enabled: true,
+  },
 ];
 
 export function getEnabledFeedSources(

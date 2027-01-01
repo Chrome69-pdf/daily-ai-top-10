@@ -18,8 +18,8 @@
 ## 3. Architecture & Key Decisions
 - **Stack:** Next.js 16.5.3 (App Router, Turbopack), React 19, Tailwind CSS v4, `@vercel/blob`, `rss-parser`, AI SDK (`@ai-sdk/google`, `@ai-sdk/openai`).
 - **Schedule (3x/day IST):** `7:07 AM IST` (`01:37 UTC` — `37 1 * * *`), `2:07 PM IST` (`08:37 UTC` — `37 8 * * *`), and `10:07 PM IST` (`16:37 UTC` — `37 16 * * *`); combined cron `37 1,8,16 * * *` via `.github/workflows/refresh-edition.yml` calling `/api/cron/daily` with `CRON_SECRET`. (`vercel.json` keeps a daily Hobby fallback cron.) Works globally (US West Coast evening/morning, US East Coast evening/midday, Europe morning/evening, India morning/afternoon/night, Asia morning/afternoon) with no late-night IST run.
-- **Feeds & Storage:** 14 verified AI developer/research RSS feeds (`lib/news/sources.ts`), 3-tier deduplication (`lib/news/deduplicator.ts`), explainable 0–100 ranking (`lib/news/ranker.ts`), Vercel Blob optimistic locking (`head()` + `allowOverwrite: existing !== null`).
-- **Routes:** `/`, `/archive`, `/edition/[date]`, `/article/[slug]`, `/about`, `/methodology`, `/feed.xml`, `/feed.json`, `/manifest.webmanifest`, `/sitemap.xml`, `/robots.txt`, `/api/health`, `/api/editions`, `/api/cron/daily`, `/apple-icon`, `/icon-192`, `/icon-512`.
+- **Feeds & Storage:** 15 verified AI developer/research RSS feeds (`lib/news/sources.ts`, including `Joho no Todai (English)` at `https://joho-todai.com/en/rss/`, `priority: 2`, filtered via expanded `AI_RELEVANCE_TERMS`: `AMD`, `GPU`/`GPUs`, `CUDA`, `TPU`/`TPUs`, `NPU`/`NPUs`, `H100`/`H200`/`B100`/`B200`/`Blackwell`, `xAI`, `Grok`, `ChatGPT`), 3-tier deduplication (`lib/news/deduplicator.ts`), explainable 0–100 ranking (`lib/news/ranker.ts`), Vercel Blob optimistic locking (`head()` + `allowOverwrite: existing !== null`).
+- **Routes:** `/`, `/more`, `/archive`, `/edition/[date]`, `/article/[slug]`, `/about`, `/methodology`, `/feed.xml`, `/feed.json`, `/manifest.webmanifest`, `/sitemap.xml`, `/robots.txt`, `/api/health`, `/api/editions`, `/api/cron/daily`, `/apple-icon`, `/icon-192`, `/icon-512`.
 
 ## 4. What Was Fixed & Built
 - **Editorial UI & SEO (`1f0f127`, `91a26d4`, `b362491`):** Newsreader + Geist/Geist Mono editorial layout, `/edition/[date]`, `/about`, `/methodology`, `/feed.xml`, `/feed.json`, `/manifest.webmanifest`, `ShareBar`, branded 404, security/CSP headers, OSS docs (`LICENSE`, `CONTRIBUTING.md`, `SECURITY.md`, `README.md`).
@@ -34,6 +34,9 @@
   - Moved refresh cadence to 3x/day IST (`37 1,8,16 * * *` UTC: 7:07 AM, 2:07 PM, 10:07 PM IST) with an 11h staleness threshold in `/api/health` (longest gap is 9h overnight).
   - Hardened Blob storage for quota and data safety: throw on non-404 Blob read errors instead of masking as `null`, avoid unnecessary `list()` calls for fixed edition keys, skip overwriting unchanged article blobs, and never overwrite an AI-summarized article with an extractive fallback.
   - Applied editorial/AI-tell copy polish (plain editorial phrasing, no sparkle icons on badges/header), removed unused Next.js starter SVGs, and replaced the default favicon with the custom "10" mark matching `app/apple-icon.tsx`.
+- **15th Feed & `/more` ("More stories"):**
+  - Added `Joho no Todai (English)` (`https://joho-todai.com/en/rss/`, `priority: 2`, filtered via `AI_RELEVANCE_TERMS`) and expanded `AI_RELEVANCE_TERMS` with `AMD`, `GPU`/`GPUs`, `CUDA`, `TPU`/`TPUs`, `NPU`/`NPUs`, `H100`/`H200`/`B100`/`B200`/`Blackwell`, `xAI`, `Grok`, and `ChatGPT`.
+  - Added `/more` backed by an optional `more` array inside `latest.json` (max 30, last 48h, cap 5/source, `Models`/`GPU`/`Security` filter chips, no AI summaries, zero extra Blob writes, `noindex, follow`, excluded from sitemap and RSS/JSON feeds).
 
 ## 5. Verification Commands
 Run inside `d:\Free-Claude\Ai-news\daily-ai-top-10`:

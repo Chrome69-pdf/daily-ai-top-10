@@ -42,6 +42,7 @@ export async function GET(request: Request) {
     if (result.published) {
       revalidatePath("/");
       revalidatePath("/archive");
+      revalidatePath("/more");
       revalidatePath("/feed.xml");
       revalidatePath("/feed.json");
       revalidatePath("/sitemap.xml");

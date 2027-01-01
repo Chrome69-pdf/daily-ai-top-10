@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { LanguageModel } from "ai";
 import { deduplicateCandidates } from "./deduplicator";
 import { fetchAllFeeds, type FetchFeedsOptions } from "./fetcher";
+import { selectMoreStories } from "./more";
 import { preRankCandidates, rankAnalyzedCandidates } from "./ranker";
 import type { FeedSource } from "./sources";
 import { analyzeCandidatesBatch } from "./summarizer";
@@ -131,6 +132,10 @@ export async function runDailyPipeline(
     maxItems: 10,
   });
 
+  // Lightweight /more list computed strictly from already-fetched items (zero extra IO/AI)
+  const allDeduped = deduplicateCandidates(fetchResult.filtered);
+  const more = selectMoreStories(allDeduped, articles, { nowMs });
+
   const status = determineStatus(
     fetchResult.statistics.failedFeeds,
     fetchResult.statistics.succeededFeeds,
@@ -147,6 +152,7 @@ export async function runDailyPipeline(
     status,
     editorialIntro: buildEditorialIntro(articles, editionDate),
     articles,
+    more,
     sourceSummary: {
       totalSources: fetchResult.statistics.totalFeeds,
       activeSources: fetchResult.statistics.succeededFeeds,

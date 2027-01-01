@@ -39,6 +39,19 @@ export type PublicSourceSummary = {
   extractiveCount: number;
 };
 
+export const MORE_STORY_TOPICS = ["Models", "GPU", "Security"] as const;
+
+export type MoreStoryTopic = (typeof MORE_STORY_TOPICS)[number];
+
+export type MoreStory = {
+  id: string;
+  headline: string;
+  originalUrl: string;
+  publisher: string;
+  publishedAt: string;
+  tags: MoreStoryTopic[];
+};
+
 export type PublicEdition = {
   date: string;
   generatedAt: string;
@@ -46,6 +59,7 @@ export type PublicEdition = {
   editorialIntro: string;
   articles: Article[];
   sourceSummary: PublicSourceSummary;
+  more?: MoreStory[];
 };
 
 export type EditionRecord = PublicEdition & {
