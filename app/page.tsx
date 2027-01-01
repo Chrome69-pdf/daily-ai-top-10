@@ -1,6 +1,4 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import {
   isEditionStale,
   loadAllArchiveEditions,
@@ -9,6 +7,7 @@ import {
 import { buildEditionJsonLd, getSiteBaseUrl, serializeJsonLd } from "@/lib/utils/seo";
 import { HeroSection } from "@/components/HeroSection";
 import { NewsList } from "@/components/NewsList";
+import { MoreStoriesTeaser } from "@/components/MoreStoriesTeaser";
 import { PreviousEditions } from "@/components/PreviousEditions";
 import { EmptyState } from "@/components/EmptyState";
 
@@ -46,15 +45,7 @@ export default async function HomePage() {
         <>
           <HeroSection edition={edition} isStale={stale} />
           <NewsList articles={edition.articles} editionDate={edition.date} isCurrent={true} />
-          <div className="mt-6 flex justify-end">
-            <Link
-              href="/more"
-              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-[var(--accent-strong)] hover:underline sm:min-h-0"
-            >
-              <span>More stories</span>
-              <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-            </Link>
-          </div>
+          <MoreStoriesTeaser stories={edition.more ?? []} />
           <PreviousEditions editions={recentEditions} currentDate={edition.date} />
         </>
       ) : (

@@ -12,6 +12,9 @@ export function Footer() {
             coverage, and explains why each story ranked.
           </p>
           <div className="mt-4 flex flex-wrap gap-x-4 gap-y-0 text-xs font-medium text-[var(--accent-strong)] sm:gap-y-2">
+            <Link href="/more" className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">
+              More Stories
+            </Link>
             <Link href="/archive" className="inline-flex min-h-11 items-center hover:underline sm:min-h-0">
               Edition Archive
             </Link>
